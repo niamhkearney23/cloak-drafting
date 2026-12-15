@@ -1,0 +1,2 @@
+/* Loaded only when JavaScript is off: show the letter already cloaked, with no animation. */
+.rd::after{clip-path:none!important;color:var(--bar-ink)!important;transition:none!important}

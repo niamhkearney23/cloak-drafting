@@ -3,281 +3,304 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Cloak by Lawgistics: use AI on your cases without telling it who your client is</title>
-<meta name="description" content="Cloak is a desktop app for Malaysian law firms. It hides names, numbers and other identifying details before a document goes to an AI tool, then puts them back in the draft. No network connection, no account. In pilot.">
+<title>Cloak by Lawgistics: send the case to the AI, not the client</title>
+<meta name="description" content="Cloak is a desktop program for Malaysian law firms. It hides your client's names, numbers and details before a document goes to an AI tool, keeps them on your computer, and puts them back in the draft. No network connection, no account. In pilot.">
 <meta name="color-scheme" content="light dark">
-<meta name="theme-color" content="#F5F4EE" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#12151C" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#F3EDE2" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1A1713" media="(prefers-color-scheme: dark)">
 <meta property="og:title" content="Cloak by Lawgistics">
-<meta property="og:description" content="Use AI on your cases without telling it who your client is. A desktop app for Malaysian law firms. In pilot.">
+<meta property="og:description" content="Send the case to the AI. Not the client. A desktop program for Malaysian law firms. In pilot.">
 <meta property="og:type" content="website">
 <!-- PLACEHOLDER: replace YOUR-DOMAIN with the real domain (see README). -->
 <meta property="og:image" content="https://YOUR-DOMAIN/assets/og-image.png">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
-<link rel="preload" href="assets/fonts/newsreader-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="assets/fonts/instrument-sans-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/newsreader-latin-opsz-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/newsreader-latin-opsz-italic.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="styles.css">
+<noscript><link rel="stylesheet" href="noscript.css"></noscript>
 <script src="main.js" defer></script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
 
-<!-- Announcement bar: delete this whole block to remove it. Keep it true: no prices, discounts or countdowns. -->
-<div class="announce" data-announce>
-  <div class="wrap">
-    <p>Pilot places open for Malaysian law firms. <a data-contact href="#pilot">Request a pilot</a></p>
-    <button type="button" data-announce-close aria-label="Dismiss announcement"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M2 2l10 10M12 2L2 12" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" fill="none"/></svg></button>
-  </div>
-</div>
+<!-- SVG filter: the uneven ink of the stamp. -->
+<svg class="defs" aria-hidden="true" focusable="false" width="0" height="0">
+  <filter id="stampink" x="-5%" y="-5%" width="110%" height="110%">
+    <feTurbulence type="fractalNoise" baseFrequency="0.75" numOctaves="3" seed="11" result="n"/>
+    <feColorMatrix in="n" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -1.5 1.4" result="mask"/>
+    <feComposite in="SourceGraphic" in2="mask" operator="in" result="inked"/>
+    <feTurbulence type="fractalNoise" baseFrequency="0.05" numOctaves="2" seed="4" result="w"/>
+    <feDisplacementMap in="inked" in2="w" scale="2.5" xChannelSelector="R" yChannelSelector="G"/>
+  </filter>
+</svg>
 
-<header class="site-header" id="hdr">
-  <div class="wrap">
-    <a class="brand" href="#top" aria-label="Cloak by Lawgistics, back to top">
+<header class="runhead">
+  <div class="runhead-in">
+    <a class="brand" href="#main" aria-label="Cloak by Lawgistics, back to the top">
       <svg class="mark" viewBox="0 0 100 100" aria-hidden="true" focusable="false"><path class="c" d="M79.1 25.6A38 38 0 1 0 79.1 74.4"/><rect class="b" x="47" y="44.5" width="44" height="11" rx="1.6"/></svg>
-      <span class="wm"><b>Cloak<i>.</i></b><small>BY LAWGISTICS</small></span>
+      <span class="wm">Cloak <span class="by">by Lawgistics</span></span>
     </a>
-    <nav class="nav" aria-label="Main">
-      <a href="#how">How it works</a><a href="#trust">Trust</a><a href="#handles">What it handles</a><a href="#limits">Limits</a><a href="#it">For IT</a>
+    <nav class="toc" aria-label="Clauses">
+      <span class="toc-l" aria-hidden="true">Clauses</span><a href="#c1" aria-label="Clause 1, What Cloak does">1</a><a href="#c2" aria-label="Clause 2, What stays on your computer">2</a><a href="#c3" aria-label="Clause 3, A person decides">3</a><a href="#c4" aria-label="Clause 4, The double check">4</a><a href="#c5" aria-label="Clause 5, What it reads">5</a><a href="#c6" aria-label="Clause 6, What it cannot do">6</a><a href="#c7" aria-label="Clause 7, For your IT team">7</a>
     </nav>
-    <div class="bar-r">
-      <a class="btn btn-primary btn-sm" data-contact href="#pilot">Request a pilot</a>
-      <button class="menu-btn" type="button" id="menu-btn" aria-expanded="false" aria-controls="menu" aria-label="Menu"><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M2 5h14M2 9h14M2 13h14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
-    </div>
+    <p class="folio-top" aria-hidden="true">Without prejudice &middot; Page 1 of 1</p>
+    <a class="hdr-cta" data-contact href="#execution">Request a pilot</a>
   </div>
-  <div class="menu" id="menu" hidden><nav aria-label="Menu"><a href="#how">How it works</a><a href="#trust">Trust</a><a href="#handles">What it handles</a><a href="#limits">Limits</a><a href="#it">For IT</a></nav></div>
 </header>
 
-<main id="main">
-<div id="top"></div>
+<main id="main" class="doc" tabindex="-1">
+
+<!-- ============ HERO: the letter, being cloaked ============ -->
 <section class="hero" aria-labelledby="h1">
-  <div class="wrap hero-grid">
-    <h1 id="h1" class="rise"><span class="l1">Use AI on your cases</span><span class="l2">without telling it who your client is.</span></h1>
-    <div class="hero-side rise d2">
-      <p>Cloak is a desktop app for Malaysian law firms. It hides the names, numbers and other identifying details in your documents before they go to an AI tool, keeps the real ones on your computer, and puts them back into the draft that comes out.</p>
-      <div class="cta">
-        <div class="cta-row"><a class="btn btn-primary" data-contact href="#pilot">Request a pilot</a><a class="btn btn-light" href="#how">See how it works</a></div>
-        <p class="reassure"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="11" fill="none" stroke="currentColor" stroke-width="1.6" opacity=".45"/><path d="M7 12.5l3.3 3.3L17 9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Runs on your computer. No account. Cloak itself never goes online.</span></p>
+  <div class="hero-margin">
+    <h1 id="h1">Send the case to&nbsp;the&nbsp;AI. <em>Not the client.</em></h1>
+    <p class="lede">Cloak is a desktop program for Malaysian law firms. It hides your client&rsquo;s names, numbers and details before a document goes to an AI tool, keeps them on your computer, and puts them back in the draft.</p>
+    <p class="actions"><a class="btn" data-contact href="#execution">Request a pilot</a> <a class="link-arrow" href="#turn">See it restore</a></p>
+    <p class="aside-sc">In pilot. Runs on your computer. No account. Makes no network connection.</p>
+  </div>
+
+  <figure class="letter" id="letter" aria-labelledby="fig1" aria-describedby="fig1-desc">
+    <p class="sr" id="fig1-desc">A made-up letter of demand from a law firm. As the page opens, a black bar sweeps over each client detail and leaves a tag printed on it: the debtor Tan Ah Kow becomes PERSON_1, his NRIC number becomes NRIC_1, his company Gudang Lima Sdn Bhd becomes COMPANY_1, its address becomes ADDRESS_1, the client Nurul Huda binti Rahmat becomes PERSON_2, her business Rahmat Cold Chain Enterprise becomes COMPANY_2, the sum of RM 48,500.00 becomes AMOUNT_1, the two dates become DATE_1 and DATE_2, and the firm's file reference becomes REF_1. The rest of the letter stays as it was.</p>
+    <div class="sheet-in" aria-hidden="true">
+      <div class="lh">
+        <p class="lh-name">Azman, Lim &amp; Rakan</p>
+        <p class="lh-sub">Peguambela &amp; Peguamcara &middot; Advocates &amp; Solicitors</p>
+        <p class="lh-addr">Tingkat 7, Wisma Seroja, Jalan Ampang, 50450 Kuala Lumpur</p>
+      </div>
+      <div class="refs">
+        <p>Rujukan kami / Our ref: <span class="rd" data-tag="REF_1">ALR/LIT/26/0412</span></p>
+        <p>Tarikh / Date: <span class="rd" data-tag="DATE_2">15 December 2026</span></p>
+      </div>
+      <p class="wp"><b>Without prejudice</b> <span>&middot; Tanpa prejudis &middot; By A.R. registered post and email</span></p>
+      <!-- Made-up person. The NRIC is deliberately impossible: it starts 690230, the 30th of February 1969. -->
+      <div class="to">
+        <p><span class="rd" data-tag="PERSON_1">Tan Ah Kow</span> <span class="nw">(NRIC No. <span class="rd" data-tag="NRIC_1">690230-14-5527</span>)</span></p>
+        <p>Director, <span class="rd" data-tag="COMPANY_1">Gudang Lima Sdn Bhd</span></p>
+        <p class="rd rd-block" data-tag="ADDRESS_1">No. 18, Jalan Perusahaan 3, Taman Perindustrian Kinrara,<br>47100 Puchong, Selangor</p>
+      </div>
+      <p class="salute">Dear Sir,</p>
+      <p class="re">Re: Unpaid storage charges of <span class="rd" data-tag="AMOUNT_1">RM 48,500.00</span></p>
+      <ol class="paras">
+        <li>We act for <span class="rd" data-tag="PERSON_2">Nurul Huda binti Rahmat</span>, trading as <span class="rd" data-tag="COMPANY_2">Rahmat Cold Chain Enterprise</span> (&ldquo;our client&rdquo;).</li>
+        <li>Under a warehousing agreement dated <span class="rd" data-tag="DATE_1">3 March 2025</span>, your company agreed to pay our client for cold-room storage. The sum remains due and owing despite our client&rsquo;s reminders.</li>
+        <li>Take notice that unless the said sum is paid to our office within fourteen (14) days of this letter, we have instructions to commence legal proceedings against your company without further notice, at your cost.</li>
+      </ol>
+      <div class="sign">
+        <p>Yang benar, <i>/ Yours faithfully,</i></p>
+        <svg class="scrawl" viewBox="0 0 220 60" focusable="false"><path d="M6 44c14-2 22-30 30-30 7 0-6 34 2 34 9 0 15-26 22-26 5 0 1 20 7 20 8 0 12-14 18-14s2 12 9 12c9 0 15-18 25-18 7 0 3 13 10 13 10 0 22-10 36-14 12-3 26-2 44 0"/></svg>
+        <p class="sc-line">Azman, Lim &amp; Rakan</p>
       </div>
     </div>
+    <figcaption id="fig1"><span class="fig">Fig. 1</span> A letter of demand, cloaked. Every name in it is made up, and the NRIC carries a date that does not exist.</figcaption>
+  </figure>
+</section>
+
+<!-- ============ THE TURN: one sheet, three states ============ -->
+<section class="turn" id="turn" aria-labelledby="turn-h">
+  <h2 class="turn-h" id="turn-h">The same letter, <em>on its way out and back.</em></h2>
+
+  <div class="tsheet-wrap">
+    <div class="tsheet" id="tsheet" data-state="0" aria-hidden="true">
+      <p class="ts-state"><span class="s0">i. As written, on your computer</span><span class="s1">ii. As the AI receives it</span><span class="s2">iii. Restored, on your computer</span></p>
+      <p class="ts-to">To: <span class="x"><span class="r">Tan Ah Kow</span><span class="t">{{PERSON_1}}</span><span class="b">Tan Ah Kow</span></span>, director of <span class="x"><span class="r">Gudang Lima Sdn Bhd</span><span class="t">{{COMPANY_1}}</span><span class="b">Gudang Lima Sdn Bhd</span></span></p>
+      <p class="ts-re">Re: Unpaid storage charges of <span class="x"><span class="r">RM 48,500.00</span><span class="t">{{AMOUNT_1}}</span><span class="b">RM 48,500.00</span></span></p>
+      <ol class="paras">
+        <li>We act for <span class="x"><span class="r">Nurul Huda binti Rahmat</span><span class="t">{{PERSON_2}}</span><span class="b">Nurul Huda binti Rahmat</span></span>, trading as <span class="x"><span class="r">Rahmat Cold Chain Enterprise</span><span class="t">{{COMPANY_2}}</span><span class="b">Rahmat Cold Chain Enterprise</span></span>.</li>
+        <li>Under an agreement dated <span class="x"><span class="r">3 March 2025</span><span class="t">{{DATE_1}}</span><span class="b">3 March 2025</span></span>, your company agreed to pay our client for cold-room storage. The sum remains due and owing.</li>
+        <li class="added">Should <span class="x"><span class="r">Gudang Lima Sdn Bhd</span><span class="t">{{COMPANY_1}}</span><span class="b">Gudang Lima Sdn Bhd</span></span> wish to propose terms, <span class="x"><span class="r">Tan Ah Kow</span><span class="t">{{PERSON_1}}</span><span class="b">Tan Ah Kow</span></span> may write to us before the fourteen days expire.</li>
+      </ol>
+      <p class="ts-foot"><span class="s0">The only copy with the client in it.</span><span class="s1">With it goes a context sheet: what each tag is, never who.</span><span class="s2">Checked: no tag left over, none invented.</span></p>
+    </div>
+  </div>
+
+  <ol class="tsteps">
+    <li class="tstep" data-step="0">
+      <p class="tn" aria-hidden="true">i.</p>
+      <h3>As written</h3>
+      <p>In the file on your computer the letter is whole: <span class="nm">Tan Ah Kow</span>, <span class="nm">Gudang Lima Sdn Bhd</span>, <span class="nm">RM 48,500.00</span>. Cloak opens it to read and never changes it.</p>
+    </li>
+    <li class="tstep" data-step="1">
+      <p class="tn" aria-hidden="true">ii.</p>
+      <h3>As the AI receives it</h3>
+      <p>Every detail is a tag: Tan Ah Kow is <span class="tag">{{PERSON_1}}</span>, the sum is <span class="tag">{{AMOUNT_1}}</span>. The AI can still read, argue and draft. It works on the case and never learns who the client is.</p>
+    </li>
+    <li class="tstep" data-step="2" id="restore">
+      <p class="tn" aria-hidden="true">iii.</p>
+      <h3>Restored</h3>
+      <p>The AI&rsquo;s draft comes back, with a new paragraph written in tags. Cloak puts the real details back from the Key, <span class="blue">in blue here</span>, and checks that no tag is left over and none was invented. A person still reads it before it goes anywhere.</p>
+    </li>
+  </ol>
+</section>
+
+<!-- ============ CLAUSES ============ -->
+<section class="clause" id="c1" aria-labelledby="c1-h">
+  <h2 id="c1-h"><span class="no">1.</span> What Cloak does</h2>
+  <aside class="note"><p>Cloak is not itself an AI. It works by rules and word lists, so it does the same thing every time.</p></aside>
+  <div class="body">
+    <ol class="sub">
+      <li><span class="sn">1.1</span><p>Cloak is a desktop program for Windows and Mac. It reads a folder of documents, or files you choose, on your own computer, and replaces each client detail it finds with a tag such as <span class="tag">{{PERSON_1}}</span>: names, companies, NRIC and passport numbers, addresses, phone numbers, emails, bank accounts, case numbers, land titles and vehicle plates. The same person keeps the same tag in every file, under every spelling.</p></li>
+      <li><span class="sn">1.2</span><p>The real details go into an encrypted file in the matter folder (the &ldquo;<b>Key</b>&rdquo;). You give the cloaked copy to the AI tool you already use. Cloak sends nothing anywhere; you do.</p></li>
+      <li><span class="sn">1.3</span><p>In <b>Strict</b> mode, the default, Cloak also blurs dates, amounts, reference numbers, places and court names, so the text is harder to tie to a real dispute. <b>Standard</b> mode hides names and identifiers only.</p></li>
+      <li><span class="sn">1.4</span><p>When the AI&rsquo;s draft comes back, you paste it into Cloak, which puts the real details back from the Key.</p></li>
+    </ol>
   </div>
 </section>
 
-<section class="showcase rise d3" id="how" aria-labelledby="how-h">
-  <div class="wrap">
-    <h2 id="how-h" class="sr">How Cloak works, in three steps</h2>
-    <div class="panel" id="demo">
-      <div class="tabbar">
-        <div class="tablist" role="tablist" aria-label="Three steps"><button class="tab" role="tab" id="tab-0" aria-controls="tp-0" aria-selected="true"><span class="dot" aria-hidden="true"></span>Hide</button><button class="tab" role="tab" id="tab-1" aria-controls="tp-1" aria-selected="false" tabindex="-1"><span class="dot" aria-hidden="true"></span>Use the AI</button><button class="tab" role="tab" id="tab-2" aria-controls="tp-2" aria-selected="false" tabindex="-1"><span class="dot" aria-hidden="true"></span>Restore</button></div>
-        <button class="pause" type="button" id="pause" aria-pressed="false">
-          <svg class="i-pause" viewBox="0 0 12 12" aria-hidden="true"><rect x="2" y="1" width="3" height="10" rx="1" fill="currentColor"/><rect x="7" y="1" width="3" height="10" rx="1" fill="currentColor"/></svg>
-          <svg class="i-play" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 1.5v9l7.5-4.5z" fill="currentColor"/></svg>
-          <span id="pause-label">Pause demo</span>
-        </button>
-      </div>
-      <div class="steps">
-        <div class="step on" role="tabpanel" id="tp-0" aria-labelledby="tab-0">
-          <p class="step-desc"><b>Hide: details become tags.</b> Cloak reads every part of the file and swaps names, numbers and other details for tags. The real ones go into an encrypted key on this computer.</p>
-          <div class="subs" role="group" aria-label="Examples for Hide"><button type="button" class="sub" data-go="0" aria-current="true">Names</button><button type="button" class="sub" data-go="1" aria-current="false">Numbers</button><button type="button" class="sub" data-go="2" aria-current="false">Dates and amounts</button><button type="button" class="sub" data-go="3" aria-current="false">Not sure</button></div>
-          <div class="car" role="group" aria-roledescription="carousel" aria-label="Hide examples">
-            <ul class="track" tabindex="0" aria-label="Hide examples, swipe or use the arrow keys"><li class="slide" role="group" aria-roledescription="slide" aria-label="1 of 4: Names"><div class="slide-in"><div class="ba"><div class="pane"><p class="pl">Before</p><p class="doc"><span class="real">Tan Ah Kow</span>, pengarah <span class="real">Gudang Lima Sdn Bhd</span>, telah bersetuju membayar RM48,500 kepada <span class="real">Nurul Huda binti Rahmat</span>.</p></div><div class="pane after"><p class="pl">After</p><p class="doc"><span class="tag"><span class="br">{{</span>PERSON_1<span class="br">}}</span></span>, pengarah <span class="tag"><span class="br">{{</span>COMPANY_1<span class="br">}}</span></span>, telah bersetuju membayar RM48,500 kepada <span class="tag"><span class="br">{{</span>PERSON_2<span class="br">}}</span></span>.</p></div></div><p class="cap">People and companies become tags.</p></div></li><li class="slide" role="group" aria-roledescription="slide" aria-label="2 of 4: Numbers"><div class="slide-in"><div class="ba"><div class="pane"><p class="pl">Before</p><p class="doc">NRIC <span class="real">680412-10-5531</span>. Sebarang pertanyaan: <span class="real">012-345 6789</span> atau <span class="real">ahkow@example.com</span>.</p></div><div class="pane after"><p class="pl">After</p><p class="doc">NRIC <span class="tag"><span class="br">{{</span>NRIC_1<span class="br">}}</span></span>. Sebarang pertanyaan: <span class="tag"><span class="br">{{</span>PHONE_1<span class="br">}}</span></span> atau <span class="tag"><span class="br">{{</span>EMAIL_1<span class="br">}}</span></span>.</p></div></div><p class="cap">ID numbers, phone numbers and email addresses too.</p></div></li><li class="slide" role="group" aria-roledescription="slide" aria-label="3 of 4: Dates and amounts"><div class="slide-in"><div class="ba"><div class="pane"><p class="pl">Before</p><p class="doc">Bayaran <span class="real">RM48,500</span> hendaklah dibuat sebelum <span class="real">14 Mac 2025</span> (rujukan <span class="real">LD/2025/0412</span>).</p></div><div class="pane after"><p class="pl">After<span class="chip">Strict mode</span></p><p class="doc">Bayaran <span class="tag"><span class="br">{{</span>AMOUNT_1<span class="br">}}</span></span> hendaklah dibuat sebelum <span class="tag"><span class="br">{{</span>DATE_1<span class="br">}}</span></span> (rujukan <span class="tag"><span class="br">{{</span>REF_1<span class="br">}}</span></span>).</p></div></div><p class="cap">Strict mode also blurs dates, amounts and reference numbers.</p></div></li><li class="slide" role="group" aria-roledescription="slide" aria-label="4 of 4: Not sure"><div class="slide-in"><div class="ba"><div class="pane"><p class="pl">Before</p><p class="doc">Beliau juga dikenali sebagai <span class="unsure">Ah Kow</span>.</p></div><div class="pane after"><p class="pl">On the review list</p><p class="doc">Beliau juga dikenali sebagai <span class="unsure">Ah Kow</span>.<br><span class="verdict">Not sure: for a person to decide</span></p></div></div><p class="cap">A name with no clue around it waits on the review list.</p></div></li></ul>
-            <div class="car-nav"><button type="button" class="arr" data-dir="-1" aria-label="Previous example"><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M11 3L5 9l6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><span class="count">1 / 4</span><button type="button" class="arr" data-dir="1" aria-label="Next example"><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M7 3l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
-          </div>
-        </div>
-        <div class="step" role="tabpanel" id="tp-1" aria-labelledby="tab-1">
-          <p class="step-desc"><b>Use the AI: it sees only tags.</b> Send the cloaked copy, with a context sheet that says what the tags mean, to the AI tool you already use.</p>
-          <div class="subs" role="group" aria-label="Examples for Use the AI"><button type="button" class="sub" data-go="0" aria-current="true">The cloaked copy</button><button type="button" class="sub" data-go="1" aria-current="false">What the AI writes</button><button type="button" class="sub" data-go="2" aria-current="false">Context sheet</button></div>
-          <div class="car" role="group" aria-roledescription="carousel" aria-label="Use the AI examples">
-            <ul class="track" tabindex="0" aria-label="Use the AI examples, swipe or use the arrow keys"><li class="slide" role="group" aria-roledescription="slide" aria-label="1 of 3: The cloaked copy"><div class="slide-in"><div class="ba one"><div class="bubble me"><span class="who">You</span><span class="attach"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M3 1.5h5l3 3v8H3z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></svg>Context sheet attached</span><p class="doc"><span class="tag"><span class="br">{{</span>PERSON_1<span class="br">}}</span></span> (NRIC <span class="tag"><span class="br">{{</span>NRIC_1<span class="br">}}</span></span>), pengarah <span class="tag"><span class="br">{{</span>COMPANY_1<span class="br">}}</span></span>, telah bersetuju membayar RM48,500 kepada <span class="tag"><span class="br">{{</span>PERSON_2<span class="br">}}</span></span>. Please draft a short, polite reply.</p></div></div><p class="cap">What you send: tags where the details were.</p></div></li><li class="slide" role="group" aria-roledescription="slide" aria-label="2 of 3: What the AI writes"><div class="slide-in"><div class="ba one"><div class="bubble ai"><span class="who">The AI</span><p class="doc">Dear <span class="tag"><span class="br">{{</span>PERSON_2<span class="br">}}</span></span>, thank you for your patience. <span class="tag"><span class="br">{{</span>COMPANY_1<span class="br">}}</span></span> has agreed to pay RM48,500 within 14 days, as confirmed by <span class="tag"><span class="br">{{</span>PERSON_1<span class="br">}}</span></span>. Please call <span class="tag"><span class="br">{{</span>PHONE_1<span class="br">}}</span></span> to arrange payment.</p></div></div><p class="cap">The AI works with the tags. It never learns who they stand for.</p></div></li><li class="slide" role="group" aria-roledescription="slide" aria-label="3 of 3: Context sheet"><div class="slide-in"><div class="ba one"><div class="pane"><p class="pl">Context sheet</p><ul class="map"><li><span class="tag"><span class="br">{{</span>PERSON_1<span class="br">}}</span></span><span>a person</span></li><li><span class="tag"><span class="br">{{</span>COMPANY_1<span class="br">}}</span></span><span>a company</span></li><li><span class="tag"><span class="br">{{</span>NRIC_1<span class="br">}}</span></span><span>an ID number</span></li><li><span class="tag"><span class="br">{{</span>PHONE_1<span class="br">}}</span></span><span>a phone number</span></li></ul></div></div><p class="cap">It tells the AI what each tag is, not who it is.</p></div></li></ul>
-            <div class="car-nav"><button type="button" class="arr" data-dir="-1" aria-label="Previous example"><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M11 3L5 9l6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><span class="count">1 / 3</span><button type="button" class="arr" data-dir="1" aria-label="Next example"><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M7 3l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
-          </div>
-        </div>
-        <div class="step" role="tabpanel" id="tp-2" aria-labelledby="tab-2">
-          <p class="step-desc"><b>Restore: the real details come back.</b> Bring the AI's draft back into Cloak. The real details return from the key, and the draft is checked too.</p>
-          <div class="subs" role="group" aria-label="Examples for Restore"><button type="button" class="sub" data-go="0" aria-current="true">Draft restored</button><button type="button" class="sub" data-go="1" aria-current="false">Checks passed</button><button type="button" class="sub" data-go="2" aria-current="false">Audit log</button></div>
-          <div class="car" role="group" aria-roledescription="carousel" aria-label="Restore examples">
-            <ul class="track" tabindex="0" aria-label="Restore examples, swipe or use the arrow keys"><li class="slide" role="group" aria-roledescription="slide" aria-label="1 of 3: Draft restored"><div class="slide-in"><div class="ba"><div class="pane"><p class="pl">The AI's draft</p><p class="doc">Dear <span class="tag"><span class="br">{{</span>PERSON_2<span class="br">}}</span></span>, thank you for your patience. <span class="tag"><span class="br">{{</span>COMPANY_1<span class="br">}}</span></span> has agreed to pay RM48,500 within 14 days, as confirmed by <span class="tag"><span class="br">{{</span>PERSON_1<span class="br">}}</span></span>.</p></div><div class="pane after"><p class="pl">Restored</p><p class="doc">Dear <span class="real">Nurul Huda binti Rahmat</span>, thank you for your patience. <span class="real">Gudang Lima Sdn Bhd</span> has agreed to pay RM48,500 within 14 days, as confirmed by <span class="real">Tan Ah Kow</span>.</p></div></div><p class="cap">The AI's draft, with the real details put back.</p></div></li><li class="slide" role="group" aria-roledescription="slide" aria-label="2 of 3: Checks passed"><div class="slide-in"><div class="ba one"><div class="pane"><p class="pl">Checks passed</p><ul class="checks sm"><li><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="11" fill="none" stroke="currentColor" stroke-width="1.6" opacity=".45"/><path d="M7 12.5l3.3 3.3L17 9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Every tag in the draft found its real detail</span></li><li><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="11" fill="none" stroke="currentColor" stroke-width="1.6" opacity=".45"/><path d="M7 12.5l3.3 3.3L17 9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>The draft was checked too, not only the original</span></li><li><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="11" fill="none" stroke="currentColor" stroke-width="1.6" opacity=".45"/><path d="M7 12.5l3.3 3.3L17 9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Cloak made no network connection</span></li></ul></div></div><p class="cap">You still read the draft before it goes anywhere.</p></div></li><li class="slide" role="group" aria-roledescription="slide" aria-label="3 of 3: Audit log"><div class="slide-in"><div class="ba one"><div class="pane"><p class="pl">Audit log <span class="chip">made-up example</span></p><ul class="log"><li><b>Reviewer 1</b> hid "Ah Kow" (not sure)</li><li><b>Reviewer 1</b> kept "RM48,500" visible</li><li><b>Cloak</b> double check before export: passed</li></ul></div></div><p class="cap">A record of who decided what, kept on the computer.</p></div></li></ul>
-            <div class="car-nav"><button type="button" class="arr" data-dir="-1" aria-label="Previous example"><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M11 3L5 9l6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><span class="count">1 / 3</span><button type="button" class="arr" data-dir="1" aria-label="Next example"><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M7 3l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
-          </div>
-        </div>
-      </div>
-      <div class="strip" id="strip" aria-hidden="true"><span></span></div>
-    </div>
-  </div>
-</section>
-
-<section class="band" aria-labelledby="band-h">
-  <div class="wrap"><div class="band-box">
-    <p class="band-l" id="band-h">Reads the files you already have</p>
-    <ul class="chips"><li>Word</li><li>PDF</li><li>Excel</li><li>Email</li><li>Scanned pages</li><li>Pictures</li><li>Text</li></ul>
-    <p class="band-n"><b>Works with any AI tool.</b> You take the cloaked copy to the one you already use.</p>
-  </div></div>
-</section>
-
-<section class="section" aria-labelledby="feat-h">
-  <div class="wrap">
-    <p class="eyebrow">Built for the files you really have</p>
-    <h2 class="big" id="feat-h">Calm, careful and in your hands.</h2>
-    <div class="cards3">
-      <article class="fcard">
-        <h3>Every kind of file</h3>
-        <p>Cloak reads each part of a file, or blocks the file. It never skips a part and says nothing.</p>
-        <ul class="rows play" aria-label="File types Cloak reads">
-          <li><span class="ft">.docx</span><span class="nm">Word</span><span class="nt">Read in full</span></li>
-          <li><span class="ft">.pdf</span><span class="nm">PDF</span><span class="nt">Scans read with OCR</span></li>
-          <li><span class="ft">.xlsx</span><span class="nm">Excel</span><span class="nt">Read in full</span></li>
-          <li><span class="ft">.eml</span><span class="nm">Email</span><span class="nt">Read in full</span></li>
-          <li><span class="ft">.jpg</span><span class="nm">Pictures</span><span class="nt">Read, or blocked</span></li>
-          <li><span class="ft">.txt</span><span class="nm">Text</span><span class="nt">Plain text</span></li>
-        </ul>
-      </article>
-      <article class="fcard">
-        <h3>Four languages</h3>
-        <p>English, Malay, Chinese and Tamil, including in the same document.</p>
-        <ul class="rows" id="langs" aria-label="Languages, press a line to hide the name">
-          <li><button type="button" class="lang" aria-pressed="false"><span class="ln">English</span><span class="sm"><span class="nm" data-real="Tan Ah Kow" data-tag="PERSON_1">Tan Ah Kow</span> will pay on Friday.</span></button></li>
-          <li><button type="button" class="lang" aria-pressed="false"><span class="ln">Bahasa Melayu</span><span class="sm"><span class="nm" data-real="Tan Ah Kow" data-tag="PERSON_1">Tan Ah Kow</span> akan membayar pada hari Jumaat.</span></button></li>
-          <li><button type="button" class="lang" aria-pressed="false"><span class="ln">中文</span><span class="sm"><span class="nm" data-real="陈亚古" data-tag="PERSON_1">陈亚古</span>将于星期五付款。</span></button></li>
-          <li><button type="button" class="lang" aria-pressed="false"><span class="ln">தமிழ்</span><span class="sm"><span class="nm" data-real="டான் ஆ கவ்" data-tag="PERSON_1">டான் ஆ கவ்</span> வெள்ளிக்கிழமை பணம் செலுத்துவார்.</span></button></li>
-        </ul>
-        <p class="hint">Press a line to hide the name. Made-up example.</p>
-      </article>
-      <article class="fcard">
-        <h3>Normal or Strict</h3>
-        <p>Normal hides names and identifiers. Strict also blurs dates, amounts, reference numbers, places and court names.</p>
-        <div class="swrap"><div class="seg" role="group" aria-label="Mode"><button type="button" data-mode="normal" aria-pressed="true">Normal</button><button type="button" data-mode="strict" aria-pressed="false">Strict</button></div></div>
-        <p class="st-line" id="st-line"><span class="tag"><span class="br">{{</span>PERSON_1<span class="br">}}</span></span> agreed to pay <span class="st" data-tag="AMOUNT_1">RM48,500</span> by <span class="st" data-tag="DATE_1">14 March 2025</span> under ref. <span class="st" data-tag="REF_1">LD/2025/0412</span>, filed at the <span class="st" data-tag="COURT_1">Shah Alam High Court</span>.</p>
-        <p class="hint">Made-up example.</p>
-      </article>
-    </div>
-  </div>
-</section>
-
-<section class="section alt" aria-labelledby="rev-h">
-  <div class="wrap split">
-    <div>
-      <p class="eyebrow">Review</p>
-      <h2 class="big" id="rev-h"><span>Cloak suggests.</span><span>A person decides.</span></h2>
-      <p class="lede">Every detail Cloak finds goes on a review list. Anything it is not sure about waits for a person on your team, who chooses to hide it or keep it visible.</p>
-      <a class="btn btn-primary" data-contact href="#pilot">Request a pilot</a>
-    </div>
-    <div class="frame">
-      <div class="card">
-        <p class="card-label">Review list <span class="chip">Letter of Demand.docx</span></p>
-        <progress id="rev-bar" max="4" value="2" aria-label="Rows reviewed">2 of 4</progress>
-        <ul class="rows" id="decide" aria-label="Review list">
-          <li><div class="dec" data-state="hide" data-real="Tan Ah Kow" data-tag="PERSON_1"><div class="what"><small>Person</small><span class="val">Tan Ah Kow</span></div><div class="seg" role="group" aria-label="Decision for Tan Ah Kow"><button type="button" data-v="hide" aria-pressed="true">Hide</button><button type="button" data-v="fine" aria-pressed="false">It is fine</button></div></div></li>
-          <li><div class="dec" data-state="hide" data-real="Gudang Lima Sdn Bhd" data-tag="COMPANY_1"><div class="what"><small>Company</small><span class="val">Gudang Lima Sdn Bhd</span></div><div class="seg" role="group" aria-label="Decision for Gudang Lima Sdn Bhd"><button type="button" data-v="hide" aria-pressed="true">Hide</button><button type="button" data-v="fine" aria-pressed="false">It is fine</button></div></div></li>
-          <li><div class="dec" data-state="" data-real="Ah Kow" data-tag="PERSON_3"><div class="what"><small>Not sure</small><span class="val">Ah Kow</span></div><div class="seg" role="group" aria-label="Decision for Ah Kow"><button type="button" data-v="hide" aria-pressed="false">Hide</button><button type="button" data-v="fine" aria-pressed="false">It is fine</button></div></div></li>
-          <li><div class="dec" data-state="" data-real="Rahmat" data-tag="PERSON_4"><div class="what"><small>Not sure</small><span class="val">Rahmat</span></div><div class="seg" role="group" aria-label="Decision for Rahmat"><button type="button" data-v="hide" aria-pressed="false">Hide</button><button type="button" data-v="fine" aria-pressed="false">It is fine</button></div></div></li>
-        </ul>
-        <p class="line tally" id="tally" aria-live="polite"></p>
-        <p class="line">Made-up example. Press the buttons: they really work.</p>
-      </div>
-    </div>
-  </div>
-</section>
-
-
-<section class="section alt" id="trust" aria-labelledby="trust-h">
-  <div class="wrap">
-    <p class="eyebrow">Why a firm can trust it</p>
-    <h2 class="big" id="trust-h">Nothing to take on faith. It stays on the computer.</h2>
-    <p class="lede">Cloak is built so that the real details never need to leave your machine. Here is what that means in practice.</p>
-    <div class="trust-grid">
-      <div class="tcell"><span class="n">01</span><h3>All on the computer</h3><p>Cloak runs on your Windows or Mac machine. There is no cloud service behind it.</p></div>
-      <div class="tcell"><span class="n">02</span><h3>No network connection</h3><p>Cloak makes no network connection of any kind. Your IT team can confirm this with their own tools.</p></div>
-      <div class="tcell"><span class="n">03</span><h3>No account</h3><p>Nothing to sign up for or sign in to. A licence file is checked offline.</p></div>
-      <div class="tcell"><span class="n">04</span><h3>An encrypted key</h3><p>The real details are kept in an encrypted key on the computer, and nowhere else.</p></div>
-      <div class="tcell"><span class="n">05</span><h3>Read in full, or blocked</h3><p>Every part of every file is read, or the file is blocked. Nothing is quietly skipped.</p></div>
-      <div class="tcell"><span class="n">06</span><h3>A person reviews</h3><p>Cloak shows what it found and asks a person to review it before anything is exported.</p></div>
-      <div class="tcell"><span class="n">07</span><h3>A separate double check</h3><p>Before export, a separate check goes over everything again, apart from the first pass.</p></div>
-      <div class="tcell"><span class="n">08</span><h3>An audit log</h3><p>A record of who decided what, kept on the computer for your own file.</p></div>
-    </div>
-    <div class="boundary">
-      <div class="bcell stay"><h3>Stays on your computer</h3><ul><li>The real names, numbers and details</li><li>The encrypted key</li><li>The audit log</li></ul></div>
-      <div class="bcell go"><h3>Goes to the AI tool, if you choose</h3><ul><li>The cloaked copy, with tags in place of details</li><li>The context sheet that says what the tags mean</li></ul></div>
-    </div>
-  </div>
-</section>
-
-<section class="section" id="handles" aria-labelledby="handles-h">
-  <div class="wrap">
-    <p class="eyebrow">What it handles</p>
-    <h2 class="big" id="handles-h">A whole folder, or single files.</h2>
-    <p class="lede">Word, PDF (scans too, with OCR), Excel, email, pictures and text, in English, Malay, Chinese and Tamil. Strict mode also blurs dates, amounts, reference numbers, places and court names.</p>
-    <div class="trust-grid">
-      <div class="tcell"><span class="n">TOOL</span><h3>Context sheet</h3><p>Tells the AI what the tags mean, so it can use them sensibly.</p></div>
-      <div class="tcell"><span class="n">TOOL</span><h3>Chronology table</h3><p>A table of events in date order, to help with timelines.</p></div>
-      <div class="tcell"><span class="n">TOOL</span><h3>Sample matter</h3><p>A made-up matter to try Cloak on before you use real files.</p></div>
-      <div class="tcell"><span class="n">TOOL</span><h3>Audit log</h3><p>Who decided what, recorded on the computer.</p></div>
-    </div>
-  </div>
-</section>
-
-
-<section class="section" id="limits" aria-labelledby="limits-h">
-  <div class="wrap">
-    <div class="limits">
+<section class="clause c2" id="c2" aria-labelledby="c2-h">
+  <h2 id="c2-h"><span class="no">2.</span> What stays on your computer</h2>
+  <aside class="note"><p>Your IT team can test this. Block Cloak at the firewall, cloak a made-up matter, restore a draft. It all still works.</p></aside>
+  <div class="body">
+    <p class="everything">Everything.</p>
+    <div class="ledger">
       <div>
-        <p class="eyebrow">Straight talk</p>
-        <h2 id="limits-h">What Cloak cannot do.</h2>
-        <p class="lede">We would rather you hear this from us than find it out on a live matter.</p>
+        <h3>Stays, always</h3>
+        <ol class="alpha">
+          <li>the documents, which Cloak only opens to read;</li>
+          <li>the Key, encrypted, in the matter folder on your firm&rsquo;s own drive;</li>
+          <li>the real names, numbers and details;</li>
+          <li>the log of who decided what, and when.</li>
+        </ol>
       </div>
-      <ul>
-        <li><span><b>It cannot promise that every personal detail is found.</b> A person must check the result before anything goes to an AI.</span></li>
-        <li><span><b>It uses rules and word lists, not an AI model.</b> That makes it predictable, and it means it can miss what its rules do not cover.</span></li>
-        <li><span><b>Names with no clue around them</b> go on a "not sure" list for a person to decide.</span></li>
-        <li><span><b>One-word names and nicknames can be missed.</b></span></li>
-        <li><span><b>Handwriting and poor scans</b> are blocked or flagged, not guessed at.</span></li>
-        <li><span><b>Even Strict cannot hide the shape of a dispute.</b> Who is in conflict, and roughly about what, can still show.</span></li>
-      </ul>
+      <div>
+        <h3>Leaves, only when you send it</h3>
+        <ol class="alpha">
+          <li>the cloaked copy, with tags where the details were;</li>
+          <li>a context sheet that tells the AI what each tag is, never who.</li>
+        </ol>
+      </div>
+    </div>
+    <p class="plain">Cloak makes no network connection of any kind. There is no account to open, no cloud service behind it, no activation server, no auto-update and no usage reporting.</p>
+  </div>
+</section>
+
+<section class="clause" id="c3" aria-labelledby="c3-h">
+  <h2 id="c3-h"><span class="no">3.</span> A person decides</h2>
+  <aside class="note"><p>Nothing is written out until every item is decided. Cloak records who decided each one, and when.</p></aside>
+  <div class="body">
+    <p>Cloak lists what it found, and anything it is unsure of, for a person on your team to settle. Two rows from a made-up review list; the buttons work.</p>
+    <table class="review" id="review">
+      <caption class="sr">Review list, made-up example</caption>
+      <thead><tr><th scope="col">Word</th><th scope="col">Where it appears</th><th scope="col"><span class="sr">Decision</span></th></tr></thead>
+      <tbody>
+        <tr data-tag="PERSON_3" data-state="">
+          <th scope="row">Ah Kow<small>Not sure &middot; 3 places, 2 files</small></th>
+          <td class="ctx">&hellip;beliau juga dikenali sebagai <span class="w">Ah Kow</span> di gudang itu&hellip;</td>
+          <td class="dec"><span class="seg" role="group" aria-label="Decision for Ah Kow"><button type="button" data-v="hide" aria-pressed="false">Hide</button><button type="button" data-v="fine" aria-pressed="false">It is fine</button></span></td>
+        </tr>
+        <tr data-tag="PERSON_4" data-state="">
+          <th scope="row">Mark<small>Not sure &middot; 1 place, 1 file</small></th>
+          <td class="ctx">&hellip;<span class="w">Mark</span> the second invoice as disputed and return it&hellip;</td>
+          <td class="dec"><span class="seg" role="group" aria-label="Decision for Mark"><button type="button" data-v="hide" aria-pressed="false">Hide</button><button type="button" data-v="fine" aria-pressed="false">It is fine</button></span></td>
+        </tr>
+      </tbody>
+    </table>
+    <p class="tally" id="tally" aria-live="polite">2 still to decide. Export waits until none are left.</p>
+  </div>
+</section>
+
+<section class="clause" id="c4" aria-labelledby="c4-h">
+  <h2 id="c4-h"><span class="no">4.</span> The double check</h2>
+  <aside class="note"><p>It does not replace the review. It is a second reading that works by rules, apart from the first.</p></aside>
+  <div class="body">
+    <p>When the review is finished, and again at every export, a separate check reads everything Cloak would write:</p>
+    <ol class="alpha roman">
+      <li>every real value in the Key, looked for outside a tag;</li>
+      <li>every number pattern, run again from scratch;</li>
+      <li>anything that still looks like a name;</li>
+      <li>the places details hide: file names, headers, footers, comments, tracked changes, document properties;</li>
+      <li>every tag, checked against the Key.</li>
+    </ol>
+    <p>Each finding holds the export until a person hides it or marks it fine. A draft that comes back is checked as well: no tag left over, none invented, and sums and dates that add up and run in order.</p>
+    <p class="slip"><span class="slip-k">Each export carries a note:</span> Reviewed by Aishah binti Omar on 12 Dec 2026, 9:19 am. Double-checked by Daniel Wong on 12 Dec 2026, 9:42 am. <span class="slip-m">(made-up names)</span></p>
+  </div>
+</section>
+
+<section class="clause" id="c5" aria-labelledby="c5-h">
+  <h2 id="c5-h"><span class="no">5.</span> What it reads</h2>
+  <aside class="note"><p>For Outlook, save the messages into the folder as files.</p></aside>
+  <div class="body">
+    <ol class="sub">
+      <li><span class="sn">5.1</span><p class="reads">Word (<span class="sc">docx</span>), <span class="sc">pdf</span> including scanned pages, which are read with <span class="sc">ocr</span> on the computer itself, Excel (<span class="sc">xlsx</span>), email saved as <span class="sc">eml</span> or <span class="sc">msg</span>, pictures (<span class="sc">jpg</span>, <span class="sc">png</span>, <span class="sc">tif</span>), plain text and <span class="sc">zip</span> archives, in <span class="sc">English</span> and <span class="sc">Malay</span>. Pages in <span class="sc">Chinese</span> or <span class="sc">Tamil</span> are read and held for a person to check, because Cloak does not look for names in those scripts; a short name in one of them, inside an English or Malay file, can stay visible.</p></li>
+      <li><span class="sn">5.2</span><p>Every part of every file is read, or the file is blocked and listed with the reason: headers, footers, footnotes, comments, tracked changes, hidden sheets, attachments and file names included. Old Word and Excel files (<span class="sc">doc</span>, <span class="sc">xls</span>), PowerPoint and password-protected files are blocked, never half read.</p></li>
+    </ol>
+  </div>
+</section>
+
+<section class="clause c6" id="c6" aria-labelledby="c6-h">
+  <h2 id="c6-h"><span class="no">6.</span> What it cannot do</h2>
+  <aside class="note"><p>We would rather you read this here than find it out on a live matter.</p></aside>
+  <div class="body">
+    <p class="limits">Cloak hides the client details its rules recognise.<sup><a href="#fn1" id="fr1" aria-describedby="fn-h">1</a></sup> It does not decide alone: a person reviews the list before anything leaves the computer.<sup><a href="#fn2" id="fr2" aria-describedby="fn-h">2</a></sup> Where it is unsure whether a word is a name, it asks rather than guesses,<sup><a href="#fn3" id="fr3" aria-describedby="fn-h">3</a></sup> and short names and nicknames are where it is weakest.<sup><a href="#fn4" id="fr4" aria-describedby="fn-h">4</a></sup> It will not pretend to read what it cannot.<sup><a href="#fn5" id="fr5" aria-describedby="fn-h">5</a></sup> And hiding the details does not hide the story.<sup><a href="#fn6" id="fr6" aria-describedby="fn-h">6</a></sup></p>
+    <div class="footnotes">
+      <h3 class="sr" id="fn-h">Footnotes</h3>
+      <ol>
+        <li id="fn1">It cannot promise that every personal detail is found. It works by rules and word lists, not an AI model, so it misses what they do not cover, such as a person described but never named. <a href="#fr1" class="fn-back" aria-label="Back to footnote 1 in the text">back</a></li>
+        <li id="fn2">A person must check the result before anything goes to an AI tool. The review and the double check cannot be skipped. <a href="#fr2" class="fn-back" aria-label="Back to footnote 2 in the text">back</a></li>
+        <li id="fn3">A name with no clue around it (no title, no bin or binti, no a/l or a/p, no NRIC beside it) goes on a &ldquo;not sure&rdquo; list for a person to decide. <a href="#fr3" class="fn-back" aria-label="Back to footnote 3 in the text">back</a></li>
+        <li id="fn4">One-word names and nicknames can be missed. <a href="#fr4" class="fn-back" aria-label="Back to footnote 4 in the text">back</a></li>
+        <li id="fn5">Handwriting and poor scans are blocked or flagged, never guessed at. <a href="#fr5" class="fn-back" aria-label="Back to footnote 5 in the text">back</a></li>
+        <li id="fn6">Even Strict mode cannot hide the shape of a dispute. Who is in conflict with whom, and roughly about what, can still show to someone who knows the case. <a href="#fr6" class="fn-back" aria-label="Back to footnote 6 in the text">back</a></li>
+      </ol>
     </div>
   </div>
 </section>
 
-<section class="section alt" id="it" aria-labelledby="it-h">
-  <div class="wrap">
-    <p class="eyebrow">For IT and compliance</p>
-    <h2 class="big" id="it-h">Easy to deploy. Easy to check.</h2>
-    <dl class="spec">
-      <div><dt>Platforms</dt><dd>Installers for Windows and for Mac.</dd></div>
-      <div><dt>Install</dt><dd>Silent install for IT, for rolling out across a firm.</dd></div>
-      <div><dt>Licence</dt><dd>A licence file that is checked offline. No activation server.</dd></div>
-      <div><dt>Network</dt><dd>Cloak makes no network connection of any kind. Your IT team can confirm that with their own tools.</dd></div>
-      <div><dt>Records</dt><dd>An audit log of who decided what, on the computer.</dd></div>
-      <div><dt>Notices</dt><dd>Open-source notices are included with the app.</dd></div>
-    </dl>
+<section class="clause c7" id="c7" aria-labelledby="c7-h">
+  <h2 id="c7-h"><span class="no">7.</span> For your IT team</h2>
+  <aside class="note"><p>A written security and data protection statement, and a deployment guide, are available on request.</p></aside>
+  <div class="body">
+    <table class="schedule">
+      <caption><span class="sc">Schedule</span> &mdash; particulars for IT</caption>
+      <tbody>
+        <tr><th scope="row">Runs on</th><td>Windows and Mac, installed on each computer. A silent install and uninstall for rolling out across a firm.</td></tr>
+        <tr><th scope="row">Network</th><td>None. No account, no cloud service, no activation server, no auto-update, no usage reporting.</td></tr>
+        <tr><th scope="row">To check it</th><td>A firewall rule that blocks Cloak, a network monitor while it runs, or a computer with no network at all.</td></tr>
+        <tr><th scope="row">The Key</th><td>Encrypted with AES-256-GCM, opened by the matter password or a printed recovery code. There is no back door: lose both and no one can open it, including us.</td></tr>
+        <tr><th scope="row">Licence</th><td>A signed licence file, checked on the computer.</td></tr>
+        <tr><th scope="row">Records</th><td>A log in the matter folder of who did what, and when. It never records names, numbers or text from the documents.</td></tr>
+        <tr><th scope="row">Installers</th><td>Not yet code-signed, so Windows shows a &ldquo;publisher unknown&rdquo; warning.</td></tr>
+        <tr><th scope="row">Notices</th><td>Open-source licence notices ship with the program.</td></tr>
+      </tbody>
+    </table>
   </div>
 </section>
 
-<section class="section" id="pilot" aria-labelledby="pilot-h">
-  <div class="wrap">
-    <div class="pilot">
-      <h2 id="pilot-h">Try it on a sample matter first.</h2>
-      <p>Cloak is in pilot, with places open for Malaysian law firms. Tell us a little about your firm and we will arrange a pilot. Pricing is still being decided.</p>
-      <a class="btn btn-primary" data-contact href="#pilot">Request a pilot</a>
-      <p class="mail"><a data-contact data-contact-text href="#pilot">Email us</a></p>
-      <noscript><p class="mail">This page needs JavaScript switched on to show the email address.</p></noscript>
+<section class="clause execution" id="execution" aria-labelledby="ex-h">
+  <h2 id="ex-h">Execution</h2>
+  <aside class="note"><p>Cloak is in pilot, with places open for Malaysian law firms. A pilot starts on a made-up sample matter.</p></aside>
+  <div class="body">
+    <p class="witness">In witness whereof, the firm named below asks to try Cloak on its own computers.</p>
+    <div class="sigblock">
+      <div class="sigrow">
+        <p class="sig-l">Signed for and on behalf of your firm</p>
+        <p class="sig-line"><a class="sig-cta" data-contact href="#execution">Request a pilot</a></p>
+      </div>
+      <div class="sigrow">
+        <p class="sig-l">In the presence of</p>
+        <p class="sig-line"><a class="sig-quiet" href="#c7">your IT team, who will want clause 7</a></p>
+      </div>
+      <p class="mail">Or write to <a data-contact data-contact-text href="#execution">us by email</a>.</p>
+      <noscript><p class="mail">Switch on JavaScript to see the email address.</p></noscript>
     </div>
+    <svg class="stamp" viewBox="0 0 300 150" role="img" aria-label="Stamp: pilot places open" focusable="false">
+      <g filter="url(#stampink)" fill="none" stroke="currentColor">
+        <rect x="6" y="6" width="288" height="138" rx="10" stroke-width="5"/>
+        <rect x="16" y="16" width="268" height="118" rx="5" stroke-width="1.6"/>
+        <text x="150" y="50" text-anchor="middle" class="st-small" fill="currentColor" stroke="none">Cloak &#183; Lawgistics &#183; Malaysia</text>
+        <text x="150" y="96" text-anchor="middle" class="st-big" fill="currentColor" stroke="none">PILOT PLACES</text>
+        <text x="150" y="123" text-anchor="middle" class="st-mid" fill="currentColor" stroke="none">&#8212; OPEN &#8212;</text>
+      </g>
+    </svg>
   </div>
 </section>
 </main>
 
-<div class="float" id="float"><a data-contact data-subject="Cloak sample matter request" href="#pilot">Try the sample matter</a><button type="button" id="float-x" aria-label="Dismiss"><svg width="12" height="12" viewBox="0 0 14 14" aria-hidden="true"><path d="M2 2l10 10M12 2L2 12" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/></svg></button></div>
-
-<footer class="site-footer">
-  <div class="wrap">
-    <div class="foot">
-      <div>
-        <a class="brand" href="#top" aria-label="Cloak by Lawgistics, back to top">
-          <svg class="mark" viewBox="0 0 100 100" aria-hidden="true" focusable="false"><path class="c" d="M79.1 25.6A38 38 0 1 0 79.1 74.4"/><rect class="b" x="47" y="44.5" width="44" height="11" rx="1.6"/></svg>
-          <span class="wm"><b>Cloak<i>.</i></b><small>BY LAWGISTICS</small></span>
-        </a>
-        <p class="legal">Cloak is made by Lawgistics. Not legal advice. Firms should take their own advice on their professional and data protection duties before using any AI tool.</p>
-      </div>
-      <nav aria-label="Footer"><a href="privacy.html">Privacy</a><a href="terms.html">Terms</a><a href="#how">How it works</a><a href="#limits">Limits</a><a href="#it">For IT</a></nav>
-    </div>
+<footer class="foot">
+  <div class="foot-in">
+    <p class="foot-legal">Cloak is made by Lawgistics. This page is not legal advice. Firms should take their own advice on their professional and data protection duties before using any AI tool, with or without Cloak.</p>
+    <nav aria-label="Footer"><a href="privacy.html">Privacy</a> <a href="terms.html">Terms</a> <a href="#c6">What it cannot do</a></nav>
+    <p class="folio" aria-hidden="true">&mdash; 1 &mdash;</p>
   </div>
 </footer>
 </body>
