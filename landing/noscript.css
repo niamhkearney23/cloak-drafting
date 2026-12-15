@@ -1,2 +1,8 @@
-/* Loaded only when JavaScript is off: show the letter already cloaked, with no animation. */
+/* Loaded only when JavaScript is off: the letter is shown already cloaked, the turning sheet
+   shows what the AI sees, and the notes beside it say what each state is. */
 .rd::after{clip-path:none!important;color:var(--bar-ink)!important;transition:none!important}
+.switch{display:none!important}
+.legend{display:block!important}
+.tsheet .x::after{clip-path:none!important}
+.tsheet .ts-head .s0,.tsheet .ts-foot .s0{display:none!important}
+.tsheet .ts-head .s1,.tsheet .ts-foot .s1{display:inline!important}
