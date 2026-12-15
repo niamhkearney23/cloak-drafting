@@ -10,8 +10,8 @@
 /* ---------- tokens ---------- */
 :root{
   color-scheme:light;
-  --paper:#F3EDE2;          /* warm paper */
-  --sheet:#FAF6EE;          /* a loose sheet lying on the page */
+  --paper:#FFFFFF;          /* white paper */
+  --sheet:#FFFFFF;          /* a loose sheet lying on the page */
   --ink:#18203A;            /* deep navy ink */
   --ink-2:#3F465A;          /* body copy where it steps back */
   --ink-3:#5F6170;          /* notes, labels: still AA on paper */
@@ -21,12 +21,12 @@
   --blue:#1D47A6;           /* restored ink */
   --blue-line:rgba(29,71,166,.35);
   --bar:#12151E;            /* redaction bar */
-  --bar-ink:#EEE6D6;        /* tag printed on the bar */
+  --bar-ink:#F1F2F5;        /* tag printed on the bar */
   --wash:rgba(24,32,58,.06);
   --unsure:rgba(166,110,20,.22);
   --stamp:#A3362A;
-  --btn:#18203A; --btn-ink:#F7F2E8;
-  --grain-op:.55; --grain-blend:multiply;
+  --btn:#18203A; --btn-ink:#FFFFFF;
+  --grain-op:.16; --grain-blend:multiply;
   --lamp:transparent;
   --serif:"Newsreader",Georgia,"Times New Roman",serif;
   --sans:"Instrument Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
@@ -41,24 +41,24 @@
   :root{
     color-scheme:dark;
     /* the same document on a desk at night, under a lamp */
-    --paper:#1A1713;
-    --sheet:#221E19;
-    --ink:#EDE4D3;
-    --ink-2:#CFC5B3;
-    --ink-3:#A79E8E;
-    --rule:rgba(237,228,211,.24);
-    --rule-soft:rgba(237,228,211,.12);
+    --paper:#0E1016;
+    --sheet:#151821;
+    --ink:#ECEEF3;
+    --ink-2:#C5C9D3;
+    --ink-3:#9CA2AF;
+    --rule:rgba(236,238,243,.24);
+    --rule-soft:rgba(236,238,243,.12);
     --margin:rgba(226,124,102,.38);
     --blue:#9CB9F2;
     --blue-line:rgba(156,185,242,.4);
     --bar:#060608;
-    --bar-ink:#E9E0CE;
-    --wash:rgba(237,228,211,.06);
+    --bar-ink:#E6E8EE;
+    --wash:rgba(236,238,243,.06);
     --unsure:rgba(232,180,90,.2);
     --stamp:#E07A62;
-    --btn:#EDE4D3; --btn-ink:#1A1713;
+    --btn:#ECEEF3; --btn-ink:#0E1016;
     --grain-op:.35; --grain-blend:soft-light;
-    --lamp:radial-gradient(110% 70% at 22% -12%,rgba(255,205,140,.13),rgba(255,205,140,.04) 45%,transparent 70%);
+    --lamp:radial-gradient(110% 70% at 22% -12%,rgba(156,185,242,.08),rgba(156,185,242,.025) 45%,transparent 70%);
   }
 }
 
@@ -67,7 +67,7 @@
 html{-webkit-text-size-adjust:100%;scroll-behavior:smooth;scroll-padding-top:calc(var(--hdr) + 28px);background:var(--paper)}
 body{margin:0;position:relative;background:var(--lamp),var(--paper);background-repeat:no-repeat;color:var(--ink);font:400 1.1875rem/1.6 var(--serif);font-optical-sizing:auto;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;overflow-x:hidden;font-kerning:normal}
 /* paper grain over everything, like ink on a real sheet */
-body::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:50;opacity:var(--grain-op);mix-blend-mode:var(--grain-blend);background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .42 0 0 0 0 .33 0 0 0 0 .22 0 0 0 .5 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+body::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:50;opacity:var(--grain-op);mix-blend-mode:var(--grain-blend);background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .35 0 0 0 0 .36 0 0 0 0 .40 0 0 0 .5 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
 h1,h2,h3,p,ol,ul,figure,table{margin:0}
 ol,ul{padding:0;list-style:none}
 a{color:inherit}
@@ -89,7 +89,7 @@ main:focus{outline:none}
 
 /* ---------- running header ---------- */
 .runhead{position:sticky;top:0;z-index:40;background:var(--paper);border-bottom:1px solid var(--rule)}
-@media (prefers-color-scheme:dark){.runhead{background:#1C1915}}
+@media (prefers-color-scheme:dark){.runhead{background:#0E1016}}
 .runhead-in{width:min(100% - 2 * var(--pad),1320px);margin-inline:auto;height:var(--hdr);display:flex;align-items:center;gap:clamp(12px,2.4vw,36px)}
 .brand{display:flex;align-items:center;gap:10px;text-decoration:none;margin-right:auto}
 .mark{width:26px;height:26px;flex:none}
@@ -170,7 +170,7 @@ figcaption{margin-top:2.2rem;padding-top:.8rem;border-top:1px solid var(--rule-s
 .turn-h em{font-style:italic;font-weight:340;color:var(--ink-2)}
 .tsheet-wrap{grid-column:2;grid-row:1 / span 2;align-self:stretch}
 .tsheet{position:sticky;top:calc(var(--hdr) + 9vh);background:var(--sheet);border:1px solid var(--rule);padding:clamp(22px,3vw,44px) clamp(22px,3.4vw,52px) clamp(22px,3vw,40px);font-size:1.125rem;line-height:1.6;max-width:41rem;
-  box-shadow:6px 6px 0 -1px var(--sheet),6px 6px 0 0 var(--rule-soft),12px 12px 0 -1px var(--sheet),12px 12px 0 0 var(--rule-soft),0 30px 50px -40px rgba(20,16,10,.45)}
+  box-shadow:6px 6px 0 -1px var(--sheet),6px 6px 0 0 var(--rule-soft),12px 12px 0 -1px var(--sheet),12px 12px 0 0 var(--rule-soft),0 30px 50px -40px rgba(4,6,12,.5)}
 .tsheet > * + *{margin-top:.95em}
 .ts-state{font:600 .6875rem/1.3 var(--sans);letter-spacing:.14em;text-transform:uppercase;color:var(--ink-3);padding-bottom:.9rem;border-bottom:1px solid var(--rule-soft)}
 .ts-re{font-weight:600}
@@ -293,7 +293,7 @@ sup a:hover{text-decoration:underline}
 .mail{margin-top:1.4rem!important;font:400 .875rem/1.5 var(--sans);color:var(--ink-3)}
 .mail a{color:var(--ink);text-underline-offset:3px}
 .stamp{pointer-events:none;width:clamp(210px,24vw,300px);height:auto;color:var(--stamp);transform:rotate(-8deg);margin:2.6rem 0 0 auto;mix-blend-mode:multiply;opacity:.92}
-@media (prefers-color-scheme:dark){.stamp{mix-blend-mode:normal;opacity:.85}.rd::after,.tag,.x .t{box-shadow:0 0 0 1px rgba(237,228,211,.16)}}
+@media (prefers-color-scheme:dark){.stamp{mix-blend-mode:normal;opacity:.85}.rd::after,.tag,.x .t{box-shadow:0 0 0 1px rgba(236,238,243,.16)}}
 .st-small{font:600 11px var(--sans);letter-spacing:3px;text-transform:uppercase}
 .st-big{font:700 31px var(--sans);letter-spacing:2.5px}
 .st-mid{font:700 16px var(--sans);letter-spacing:6px}
