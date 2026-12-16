@@ -62,11 +62,18 @@
 </section>
 
 <section class="letter" id="letter" aria-labelledby="letter-h">
-  <div class="letter-head">
-    <p class="tag">The demo</p>
-    <h2 id="letter-h" class="big-h">Redact a letter of demand.</h2>
-  </div>
   <div class="letter-grid">
+    <div class="letter-side">
+      <p class="tag">The demo</p>
+      <h2 id="letter-h" class="letter-h">Redact a letter of demand.</h2>
+      <aside class="doc-side" aria-label="Redaction controls">
+        <p class="tally" aria-hidden="true"><span class="tally-n" id="tallyN">0</span><span class="tally-of">/24</span></p>
+        <p class="tally-words" id="tallyWords" aria-live="polite">0 of 24 details hidden.</p>
+        <p class="side-p">Drag the black bar down the letter. Names, card numbers, addresses and amounts go. The demand, the dates and the deadline stay: that is the part the AI needs.</p>
+        <p class="side-btns"><button class="btn btn-dark btn-sm" type="button" id="redactAll">Redact all</button><button class="btn-text" type="button" id="resetDoc">Reset</button></p>
+        <p class="side-hint">Or tap a detail. With a keyboard, focus the bar and use the arrow keys.</p>
+      </aside>
+    </div>
     <div class="doc-col">
       <article class="doc" id="doc" aria-labelledby="doc-title">
         <div class="doc-text" id="docText">
@@ -94,13 +101,6 @@
       </article>
       <p class="doc-foot">A made-up letter. Every name, number and address in it is invented.</p>
     </div>
-    <aside class="doc-side" aria-label="Redaction controls">
-      <p class="tally" aria-hidden="true"><span class="tally-n" id="tallyN">0</span><span class="tally-of">/24</span></p>
-      <p class="tally-words" id="tallyWords" aria-live="polite">0 of 24 details hidden.</p>
-      <p class="side-p">Drag the black bar down the letter. Names, card numbers, addresses and amounts go. The demand, the dates and the deadline stay: that is the part the AI needs.</p>
-      <p class="side-btns"><button class="btn btn-dark btn-sm" type="button" id="redactAll">Redact all</button><button class="btn-text" type="button" id="resetDoc">Reset</button></p>
-      <p class="side-hint">Or tap a detail. With a keyboard, focus the bar and use the arrow keys.</p>
-    </aside>
   </div>
 </section>
 
