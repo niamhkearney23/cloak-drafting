@@ -679,6 +679,10 @@ const WORD = /[\p{L}\p{N}_]/u;
 const TOKENS = /[\p{L}\p{N}_]+|\s+|[^\p{L}\p{N}_\s]/gu;
 const tokenKey = (t) => (WORD.test(t[0]) ? `w${t.toLowerCase()}` : /\s/.test(t[0]) ? ' ' : `p${t === '’' ? "'" : t}`);
 
+// Words a person chose to hide (added in review, quick hide, the firm word list) are
+// hidden however they are written, small letters included.
+const HAND_PICKED = /^\W*TERM_\d/;
+
 function buildTrie(entries) {
   const root = { next: new Map(), ends: null };
   entries.forEach((e, order) => {
@@ -689,7 +693,7 @@ function buildTrie(entries) {
       if (!node.next.has(key)) node.next.set(key, { next: new Map(), ends: null });
       node = node.next.get(key);
     }
-    (node.ends ||= []).push({ token: e.token, value: e.value, lower: e.value === e.value.toLowerCase(), order, ...nameInfo(e) });
+    (node.ends ||= []).push({ token: e.token, value: e.value, lower: e.value === e.value.toLowerCase() || HAND_PICKED.test(e.token), order, ...nameInfo(e) });
   });
   return root;
 }
@@ -967,9 +971,8 @@ export class Matter {
       const w = norm(raw);
       const low = w.toLowerCase();
       if (w.length < 2 || kept.has(low) || this.cloak.byValue.has(low) || !lower.includes(low)) continue;
-      // As when it is hidden: a word typed with capitals ("Rose") is not the same word all in small letters ("rose").
-      const found = all.match(new RegExp(`(?<![\\p{L}\\p{N}_])${escapeRe(w).replace(/\\? /g, '\\s+')}(?![\\p{L}\\p{N}_])`, 'giu')) || [];
-      if (!found.some((f) => w === low || f !== f.toLowerCase())) continue;
+      // Hidden however it is written, as with any word a person chose to hide.
+      if (!new RegExp(`(?<![\\p{L}\\p{N}_])${escapeRe(w).replace(/\\? /g, '\\s+')}(?![\\p{L}\\p{N}_])`, 'iu').test(all)) continue;
       const token = this.cloak.register(this.cloak.nextToken('TERM'), w);
       this.kinds.set(token.split('.')[0], FIRM_KIND);
       added++;

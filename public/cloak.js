@@ -308,7 +308,8 @@
       const all = skipKnown ? [] : [...this.entries].sort((a, b) => b.value.length - a.value.length);
       for (const { token, value, match } of all) {
         if (!match) continue;
-        const lowerValue = value === value.toLowerCase();
+        // A word a person chose to hide (TERM_n) is hidden however it is written.
+        const lowerValue = value === value.toLowerCase() || /^TERM_\d/.test(token);
         out = out.replace(aliasRegex(value), (m) => {
           // "may" or "wood" in ordinary prose is not the surname May / Wood.
           if (!lowerValue && m === m.toLowerCase()) return m;
