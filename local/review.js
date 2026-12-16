@@ -4,7 +4,7 @@
 // file of the matter at once.
 
 import { createHash } from 'node:crypto';
-import { Cloak, Matter, TOKEN_RE, norm, personKey, companyKey } from './engine.js';
+import { Cloak, FIRM_KIND, Matter, TOKEN_RE, norm, personKey, companyKey } from './engine.js';
 
 const baseOf = (token) => token.split('.')[0];
 const typeOf = (token) => baseOf(token).replace(/_\d+$/, '');
@@ -69,6 +69,7 @@ export const HIDDEN_GROUPS = [
   { id: 'companies', label: 'Companies', add: 'COMPANY', hint: 'a company' },
   { id: 'numbers', label: 'Bank, case and other numbers', add: 'NUMBER', hint: 'a bank or case number' },
   { id: 'other', label: 'Other', add: 'OTHER', hint: 'a word to hide' },
+  { id: 'firm', label: 'From the firm word list', add: 'OTHER', hint: 'a word to hide' },
 ];
 const GROUP_OF_TYPE = {
   PERSON: 'people', COMPANY: 'companies',
@@ -77,7 +78,7 @@ const GROUP_OF_TYPE = {
   PHONE: 'contacts', EMAIL: 'contacts',
   ACCOUNT: 'numbers', CARD: 'numbers', IBAN: 'numbers', CASE: 'numbers', CASE_NO: 'numbers', LAND: 'numbers', VEHICLE: 'numbers', COMPANY_NO: 'numbers', UEN: 'numbers', TAX_NO: 'numbers', NUMBER: 'numbers',
 };
-const groupOf = (t) => GROUP_OF_TYPE[t.type] || 'other';
+const groupOf = (t) => (t.how === FIRM_KIND ? 'firm' : GROUP_OF_TYPE[t.type] || 'other');
 
 /**
  * The groups of the "Confirm what is hidden" step, from the review screen's

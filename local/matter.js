@@ -230,7 +230,8 @@ class Session {
     for (const f of run.files) if (f.hideNonLatin) renderFile(this.matter, f);
     this.applyExactHides();
     await this.save();
-    await this.log('cloak-folder', { ...run.report.totals, seconds: run.seconds });
+    // Only how many: the firm word list is never written to a log.
+    await this.log('cloak-folder', { ...run.report.totals, seconds: run.seconds, firm_words: rest.firmWords?.length ? { in_list: rest.firmWords.length, added: run.firmAdded } : undefined });
     return run;
   }
 

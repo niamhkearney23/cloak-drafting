@@ -1065,6 +1065,13 @@ progress.thin { height: 4px; }
 .cg-add label { font-weight: 620; font-size: var(--fs-small); color: var(--ink); white-space: nowrap; }
 .cg-add input { flex: 1; min-width: 180px; }
 
+/* Firm word list */
+.firm-add { display: flex; flex-wrap: wrap; gap: var(--sp-2); align-items: center; margin: var(--sp-2) 0; }
+.firm-add input { flex: 1; min-width: 200px; }
+.firm-words { list-style: none; margin: 0 0 var(--sp-4); padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 4px var(--sp-3); }
+.firm-words li { display: flex; justify-content: space-between; align-items: center; gap: var(--sp-2); min-height: 36px; padding: 2px var(--sp-2); border-bottom: 1px solid var(--rule); }
+.firm-w { overflow-wrap: anywhere; color: var(--ink); }
+
 /* ================================================================ 6 PRINT */
 
 @media print {

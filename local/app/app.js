@@ -164,7 +164,7 @@
         <p class="alt-choose"><button class="link" id="go-files" type="button">Or choose individual files</button></p>
         <p class="drop-hint small muted" id="drop-hint">Drop documents here</p></div>
       <div class="reveal r4 quiet">
-        <p class="quiet-links"><button class="link" id="go-restore" type="button">Restore a draft</button><span class="sep"></span><button class="link" id="go-sample" data-go-sample type="button">Try a sample matter</button><span class="sep"></span><button class="link" data-help="how" type="button">Help</button><span class="sep"></span><button class="link" id="go-licence" type="button">Licence</button><span class="sep"></span><button class="link" id="go-claude" type="button">Claude Desktop</button></p>
+        <p class="quiet-links"><button class="link" id="go-restore" type="button">Restore a draft</button><span class="sep"></span><button class="link" id="go-sample" data-go-sample type="button">Try a sample matter</button><span class="sep"></span><button class="link" data-help="how" type="button">Help</button><span class="sep"></span><button class="link" id="go-licence" type="button">Licence</button><span class="sep"></span><button class="link" id="go-claude" type="button">Claude Desktop</button><span class="sep"></span><button class="link" id="go-firm" type="button">Firm word list</button></p>
         <p class="signed help-links">Signed in as <b>${esc(state.info.who)}</b><span class="sep"></span><button class="link" id="change-name" type="button">Change name</button><span class="sep"></span><button class="link" data-help="data" type="button">Your data</button><span class="sep"></span><button class="link" data-help="about" type="button">About</button></p>
       </div>
     </div>`);
@@ -174,6 +174,7 @@
     on('#change-name', 'click', () => nameScreen());
     on('#go-licence', 'click', () => licenceScreen());
     on('#go-claude', 'click', () => connectorScreen());
+    on('#go-firm', 'click', () => firmScreen());
   }
 
   // ---------------------------------------------------------------- setup
@@ -1577,6 +1578,7 @@
       <table><tbody>
         <tr><td>Your full name</td><td>In ${code('profile.json')} in Cloak's own folder${p.appData ? `: ${path(p.appData)}` : ''}. Not encrypted.</td></tr>
         <tr><td>Remembered passwords</td><td>Only if you tick "Remember the password on this computer". Kept in ${code('remembered.json')} in the same folder, locked by Windows or macOS for your login.</td></tr>
+        <tr><td>Firm word list</td><td>Only if you add words to it (Firm word list on the welcome screen). Kept in ${code('firm-word-list.json')} in the same folder, locked by Windows or macOS for your login. Never written to a log or the support file.</td></tr>
         <tr><td>Exports Claude Desktop may read</td><td>In ${code('connector/exports.json')} in the same folder: for each matter's newest export, the export folder, who reviewed and double-checked it and when, and a fingerprint of each file. No names or text from the documents. Not encrypted.</td></tr>
         <tr><td>Which tips you closed</td><td>In the window's own storage, in the same folder.</td></tr>
         <tr><td>OCR language data</td><td>Copied from the app to ${p.ocrData ? path(p.ocrData) : 'a temporary folder'}. Language data only, no documents.</td></tr>
@@ -1804,6 +1806,60 @@
       if (!yes) return;
       try { await call('forgetExport', { id }); connectorScreen(null, `Claude Desktop can no longer read ${id}.`); } catch (err) { connectorScreen(err.message); }
     });
+  }
+
+  // ------------------------------------------------------- firm word list
+  //
+  // Words and names the firm always wants hidden. Kept on this computer, not in a matter, and used by every new cloak run.
+
+  async function firmScreen(error, note, focus) {
+    let v = null;
+    try { v = await call('firmList'); } catch (err) { error = error || err.message; }
+    const words = v?.words || [];
+    const where = v ? `${v.folder}${v.folder.includes('\\') ? '\\' : '/'}${v.fileName}` : '';
+    show(`<div class="narrow has-finish">
+      <div class="stage-body">
+      <p class="where"><b>Firm word list.</b> <span class="then">Optional. Used by every new cloak run on this computer.</span></p>
+      <h1>Firm word list</h1>
+      ${lead('Words and names your firm always wants hidden: client nicknames, project code names, family names. Cloak hides each one wherever it appears in documents you cloak from now on.')}
+      ${error ? message(error) : ''}${note ? message(note, 'ok') : ''}${v?.problem ? message(v.problem) : ''}
+      <div class="card">
+        <label for="firm-add">Add a word or name</label>
+        <div class="firm-add"><input type="text" id="firm-add" autocomplete="off" spellcheck="false" placeholder="One word or name, as it is written"><button class="btn" id="firm-add-btn" type="button">Add</button></div>
+        <p class="small muted">Or add many at once from a text file with one word or name on each line. <button class="link" id="firm-import" type="button">Import from a .txt file</button></p>
+      </div>
+      <h2 class="h-minor">${words.length ? `${plural(words.length, 'word', 'words')} in the list` : 'The list is empty'}</h2>
+      ${words.length ? `<ul class="firm-words" id="firm-words">${words.map((w) => `<li><span class="firm-w">${escL(w)}</span><button class="link" type="button" data-firm-remove="${esc(w)}" aria-label="Remove ${esc(w)}">Remove</button></li>`).join('')}</ul>` : '<p class="small muted" id="firm-none">Nothing yet. Words you add show here.</p>'}
+      <div class="card">
+        <ul class="consequences">
+          <li>${icon('check')}<span>Each word is hidden as a tag such as ${tagHtml('TERM_1')}, and put back by Restore a draft like any other. On the review screen the words found are listed under "From the firm word list", where any one of them can still be left readable for one matter.</span></li>
+          <li>${icon('info')}<span>A word is matched whole. Typed in small letters (ucop) it is hidden however it is written; typed with a capital (Rose) it is not hidden where it is all in small letters (rose). Changes apply to the next cloak run, not to a matter already open.</span></li>
+          <li>${icon('lock')}<span>${v?.encrypted ? 'The list is encrypted by this computer\'s protected store for your login.' : 'This computer has no protected store Cloak can use, so the list is kept as plain text that only your login can read.'} It is never written to a log or a support file. It is kept in <span class="path inline" id="firm-file">${esc(where)}</span>.</span></li>
+        </ul>
+      </div>
+      </div>
+      ${actionBar('', '<button class="btn" id="firm-back" type="button">Back</button>')}
+    </div>`);
+    on('#firm-back', 'click', () => home());
+    const add = async () => {
+      const input = document.getElementById('firm-add');
+      const text = input.value.trim();
+      if (!text) { input.focus(); return; }
+      try { await call('addFirmWords', { text }); firmScreen(null, `Added. The list has it now.`, '#firm-add'); } catch (err) { firmScreen(err.message, null, '#firm-add'); }
+    };
+    on('#firm-add-btn', 'click', add);
+    on('#firm-add', 'keydown', (e) => { if (e.key === 'Enter') add(); });
+    on('#firm-import', 'click', async () => {
+      try {
+        const r = await call('importFirmList');
+        if (!r.imported) return;
+        firmScreen(null, `Read ${plural(r.imported.read, 'word', 'words')} from the file. ${r.imported.added === r.imported.read ? 'All were added.' : `${plural(r.imported.added, 'new word was', 'new words were')} added; the rest were already in the list.`}`);
+      } catch (err) { firmScreen(err.message); }
+    });
+    on('[data-firm-remove]', 'click', async (e) => {
+      try { await call('removeFirmWord', { word: e.currentTarget.dataset.firmRemove }); firmScreen(null, 'Removed from the list.', '#firm-add'); } catch (err) { firmScreen(err.message); }
+    });
+    if (focus) document.querySelector(focus)?.focus();
   }
 
   call('info').then((info) => {

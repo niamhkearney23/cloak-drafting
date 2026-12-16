@@ -837,6 +837,9 @@ const INITIALS_PLACE = new RegExp(String.raw`(^|\n)([ \t]*)(\p{Lu}{2,3})(?=[ \t]
 
 export { Cloak, TOKEN_RE, norm, isStop };
 
+// How a value from the firm word list is marked in the key (shown on the review screen).
+export const FIRM_KIND = 'firm word list';
+
 export class Matter {
   constructor({ options = {}, key = null } = {}) {
     // level: 'standard' hides identifiers only; 'strict' also blurs facts (dates,
@@ -941,6 +944,34 @@ export class Matter {
       if (!this.kinds.has(base)) this.kinds.set(base, "the client's IC or passport number (typed at setup)");
       added.push(base);
     }
+    return added;
+  }
+
+  /**
+   * The firm word list: words and names the firm always hides. Each one that
+   * appears in `texts` as a whole word and that this matter does
+   * not already hide, or was told to leave alone, is hidden as written in the
+   * list. Words that are in none of the documents are not put in the key.
+   * Returns how many were added.
+   */
+  addFirmWords(words = [], texts = []) {
+    if (!words.length) return 0;
+    const all = texts.join('\n');
+    const lower = all.toLowerCase();
+    const kept = new Set(this.keep.map((k) => k.toLowerCase()));
+    let added = 0;
+    for (const raw of words) {
+      const w = norm(raw);
+      const low = w.toLowerCase();
+      if (w.length < 2 || kept.has(low) || this.cloak.byValue.has(low) || !lower.includes(low)) continue;
+      // As when it is hidden: a word typed with capitals ("Rose") is not the same word all in small letters ("rose").
+      const found = all.match(new RegExp(`(?<![\\p{L}\\p{N}_])${escapeRe(w).replace(/\\? /g, '\\s+')}(?![\\p{L}\\p{N}_])`, 'giu')) || [];
+      if (!found.some((f) => w === low || f !== f.toLowerCase())) continue;
+      const token = this.cloak.register(this.cloak.nextToken('TERM'), w);
+      this.kinds.set(token.split('.')[0], FIRM_KIND);
+      added++;
+    }
+    if (added) this.resetIndexes();
     return added;
   }
 
