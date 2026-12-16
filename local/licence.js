@@ -227,6 +227,16 @@ export async function findLicence({ files, publicKey = LICENCE_PUBLIC_KEY, today
   return first || { status: 'none', code: 'NONE', reason: NO_LICENCE };
 }
 
+/**
+ * Where IT puts one licence for everyone on the computer (docs/it-deployment.md).
+ * The person's own licence is licence.txt in Cloak's data folder.
+ */
+export function machineLicenceFile(platform = process.platform, env = process.env) {
+  if (platform === 'win32') return `${env.ProgramData || 'C:\\ProgramData'}\\Cloak\\licence.txt`;
+  if (platform === 'darwin') return '/Library/Application Support/Cloak/licence.txt';
+  return '/etc/cloak/licence.txt';
+}
+
 /** True when `result` (from checkLicence or findLicence) is a licence that is still running today. */
 export function isLicensed(result, today = new Date()) {
   return result?.status === 'valid' && !!result.licence && licenceState(result.licence, today).status === 'valid';

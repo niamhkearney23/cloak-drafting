@@ -29,6 +29,7 @@ import { contextSheet } from './context.js';
 import { documentUnit, sheetUnit, reportUnit, markerUnit, namesUnit, inspect, verdict } from './doublecheck.js';
 import { assertLicenceAllowsExport, licenceForReport } from './licence.js';
 import { READER_VERSION } from './extract.js';
+import { buildExportRecord } from './connector-record.js';
 
 // Which readings in a matter's cache may be used again (see cache below).
 const READER = `${VERSION}/reader-${READER_VERSION}`;
@@ -479,7 +480,10 @@ class Session {
     const written = await writeOutput(outDir, [...plan.files, ...plan.extra], report, marker, MARKER_NAME, (f) => plan.extra.includes(f) || plan.allowed(f));
     // Counts only: never a value.
     await this.log('exported', { only, files_written: written.length, files_held_back: only === 'chronology' ? 0 : plan.files.filter((f) => f.cloaked && !plan.allowed(f)).length, double_checked: true, found: result.counts.places, marked_fine: result.counts.markedFine, hidden_in_double_check: this.checkState().hidden, test_matter: this.testMatter });
-    return { outDir, written, heldBack: only === 'chronology' ? 0 : plan.files.filter((f) => !f.container && !plan.allowed(f)).length, doubleCheck: report.double_check };
+    // For the local connector (feature 6): a fingerprint of every file as written, with the sign-off and the double
+    // check it passed. The app keeps it in its own data folder; the connector serves nothing that does not match it.
+    const connector = await buildExportRecord({ outDir, written, markerName: MARKER_NAME, matterId: this.matterId, testMatter: this.testMatter, level: this.matter.options.level, only, reviewed: this.review.complete, doubleCheck: report.double_check, cloakVersion: VERSION });
+    return { outDir, written, heldBack: only === 'chronology' ? 0 : plan.files.filter((f) => !f.container && !plan.allowed(f)).length, doubleCheck: report.double_check, connector };
   }
 
   // ------------------------------------------------------------ the double checker (feature 4)
