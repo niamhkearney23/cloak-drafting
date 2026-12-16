@@ -242,6 +242,36 @@ test('"It is fine" is kept in the encrypted matter with who and when; the log ha
   await again.close();
 });
 
+test('a manual hide from the document viewer after the double check has passed takes the sign-off and the double check away; Undo does not give them back; export waits for both again', async () => {
+  const { s, root } = await session({ '01 Note.txt': 'The client, Encik Ahmad bin Ismail, telephoned about the lorry at the old jetty.\n' });
+  assert.equal((await s.doubleCheck()).passed, true);
+  assert.equal(s.reviewData().doubleCheck.passed, true);
+  const out = path.join(root, 'out');
+
+  const r = await s.hideSelection('old jetty');
+  assert.equal(r.wasSignedOff, true);
+  assert.equal(r.review.complete, null, 'the review is open again');
+  assert.equal(r.review.doubleCheck, null, 'the double check that passed no longer counts');
+  await assert.rejects(s.export({ outDir: out }), /until the review is finished/);
+  await assert.rejects(s.doubleCheck(), /Finish the review first/);
+
+  // Undo puts the text back but not the sign-off: the review is finished again and the double check run again.
+  const u = await s.undoHide(r.id);
+  assert.equal(u.review.complete, null);
+  assert.equal(u.review.doubleCheck, null);
+  await assert.rejects(s.export({ outDir: out }), /until the review is finished/);
+  await assert.rejects(stat(out));
+
+  await s.hideSelection('old jetty');
+  await finishReview(s);
+  assert.deepEqual(s.reviewData().doubleCheck, { ran: false }, 'a new sign-off: the double check has not run on it');
+  assert.equal((await s.doubleCheck()).passed, true);
+  await s.export({ outDir: out });
+  const copy = await readFile(path.join(out, (await readdir(out)).find((n) => n.endsWith('.cloaked.txt'))), 'utf8');
+  assert.doesNotMatch(copy, /old jetty/);
+  await s.close();
+});
+
 test('once the double check passes, a matter that is not a test matter can be exported; the report says who double-checked and holds no real value', async () => {
   const root = await mkdtemp(path.join(os.tmpdir(), 'cloak-dc-big-'));
   const docs = path.join(root, 'documents');

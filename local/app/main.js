@@ -202,6 +202,9 @@ const api = {
 
   review: async () => needMatter().reviewData(),
   action: async (action) => needMatter().reviewAction(action),
+  // Quick manual redaction from the document viewer: the same "add" as the box at the top, with an Undo.
+  hideSelection: async ({ text }) => needMatter().hideSelection(String(text ?? '')),
+  undoHide: async ({ id }) => needMatter().undoHide(String(id ?? '')),
   approve: async ({ number, confirmation }) => needMatter().approveFile(number, { confirmation }),
   complete: async () => needMatter().completeReview(),
   fileText: async ({ number }) => {

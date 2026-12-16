@@ -39,6 +39,53 @@ export function addTerm(matter, text, kind = 'OTHER') {
   return token;
 }
 
+// Quick manual redaction: text a reviewer selected in the document viewer.
+const SELECTION_MAX = 200;
+const OPENERS = { '(': ')', '[': ']' };
+const CLOSERS = { ')': '(', ']': '[' };
+const EDGE_JUNK = /[\s"'“”‘’«»,.;:!?*•·–—_/\\|-]/u;
+const refuse = (text) => Object.assign(new Error(text), { code: 'SELECTION' });
+
+/**
+ * What to hide from a selection, or a plain refusal. The selection is trimmed of
+ * spaces and of punctuation at its ends (a bracket stays when its partner is
+ * inside: "Maju (M)"). Refused: a selection that holds part of a tag, runs over
+ * more than one line, has no letter or digit, or is shorter than 3 characters.
+ */
+export function selectionToHide(raw) {
+  let s = String(raw ?? '');
+  if (/[{}]/.test(s)) throw refuse('Your selection includes part of a tag that is already hidden. Select only words that are still showing.');
+  s = s.trim();
+  if (/[\r\n\u2028\u2029\v\f]/.test(s)) throw refuse('Your selection runs over more than one line. Select the words on one line, then hide the next line on its own.');
+  while (s) {
+    const a = s[0];
+    const z = s[s.length - 1];
+    if (a && (EDGE_JUNK.test(a) || (OPENERS[a] && !s.includes(OPENERS[a])))) s = s.slice(1);
+    else if (z && (EDGE_JUNK.test(z) || (CLOSERS[z] && !s.includes(CLOSERS[z])))) s = s.slice(0, -1);
+    else if (s.length > 1 && OPENERS[a] === z && !/[()[\]]/.test(s.slice(1, -1))) s = s.slice(1, -1); // "(Ahmad)": the word inside
+    else break;
+  }
+  if (!/[\p{L}\p{N}]/u.test(s)) throw refuse('There is nothing to hide in that selection: it is only spaces or punctuation.');
+  if ([...s].length < 3) throw refuse('That is too short to hide (1 or 2 characters): it would hide those letters wherever they stand alone. Select the whole word or name. To hide a two-letter initial on purpose, type it in the box at the top of the review screen.');
+  if (s.length > SELECTION_MAX) throw refuse(`That selection is too long (more than ${SELECTION_MAX} characters). Select a name, number or short phrase, not a passage.`);
+  return norm(s);
+}
+
+/**
+ * Undo one addTerm: the tag it made (if it made one) goes, and the "leave as it
+ * is" lists are put back as they were. Unlike removeTerm, nothing is
+ * remembered as "do not hide", and the tag number is still never reused.
+ */
+export function undoAdd(matter, { token = null, keep, safeWords }) {
+  matter.resetIndexes();
+  if (token) {
+    rebuild(matter, matter.cloak.toJSON().entries.filter((e) => baseOf(e.token) !== token));
+    matter.kinds.delete(token);
+  }
+  matter.keep = [...keep];
+  matter.safeWords = [...safeWords];
+}
+
 /**
  * Stop hiding something that is not confidential. A whole tag (PERSON_3) or
  * one form of it (PERSON_3.SURNAME). The value is remembered so it is not

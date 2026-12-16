@@ -4,6 +4,7 @@ import { mkdtemp, mkdir, readdir, readFile, writeFile, stat } from 'node:fs/prom
 import os from 'node:os';
 import path from 'node:path';
 import { createMatter, openMatter } from '../matter.js';
+import { selectionToHide } from '../review.js';
 
 // Feature 3: the review. A small made-up matter with one of each problem:
 // a missed name, a wrongly hidden term, one person under two tags, and two
@@ -282,4 +283,95 @@ test('joined forms that differ only in punctuation or spacing can be confirmed a
   await s3.reviewAction({ type: 'confirmGroup', into: bina.into });
   assert.ok(s3.reviewData().merges.some((m) => /Bina Jaya/.test(m.value + m.intoValue)), '(M) and suffix variants stay listed after "confirm group"');
   await s3.close();
+});
+
+// ------------------------------------------------------------ quick manual redaction (select to hide)
+
+test('select to hide: what a selection becomes, and the selections that are refused', () => {
+  assert.equal(selectionToHide('  Project Halcyon \n'), 'Project Halcyon', 'spaces and a line end at the edges are trimmed');
+  assert.equal(selectionToHide('“Project Halcyon”,'), 'Project Halcyon', 'quotes and punctuation at the edges are trimmed');
+  assert.equal(selectionToHide('(Tanjung Bidara).'), 'Tanjung Bidara', 'brackets around the words go');
+  assert.equal(selectionToHide('Bina Jaya (M)'), 'Bina Jaya (M)', 'a bracket whose partner is inside stays');
+  assert.equal(selectionToHide('Abu  \t Bakar'), 'Abu Bakar', 'spaces inside are made single');
+  const refused = (text, re) => assert.throws(() => selectionToHide(text), (e) => e.code === 'SELECTION' && re.test(e.message), JSON.stringify(text));
+  refused('{{PERSON_1}} bin Osman', /part of a tag/);
+  refused('SON_1}} said', /part of a tag/);
+  refused('Abdul Rahim\nbin Osman', /more than one line/);
+  refused(' , . ; ', /only spaces or punctuation/);
+  refused('   ', /only spaces or punctuation/);
+  refused('A', /too short/);
+  refused('AB.', /too short/);
+  refused('x'.repeat(201), /too long/);
+});
+
+test('select to hide: hidden everywhere with a tag, counted, listed, logged without the words, and undone exactly', async () => {
+  const root4 = await mkdtemp(path.join(os.tmpdir(), 'cloak-hidesel-'));
+  const src4 = path.join(root4, 'documents');
+  await mkdir(src4, { recursive: true });
+  await writeFile(path.join(src4, 'a.txt'), 'We act for Abdul Rahim bin Osman. The lorry was parked near the old jetty.\nWork on Project Halcyon starts soon. Project Halcyon is late.\n');
+  await writeFile(path.join(src4, 'b.txt'), 'Minutes. Project Halcyon was discussed again. Tanjung Bidara was mentioned.\n');
+  const { session: s } = await createMatter({ testMatter: true, dir: path.join(root4, 'matter'), password: PASSWORD, user: 'reviewer-one', kdf: FAST });
+  await s.cloakFolder({ folder: src4 });
+  const all = () => s.run.files.map((f) => f.cloaked).join('\n');
+  const stateBefore = JSON.stringify({ ...s.matter.state(), counters: null });
+
+  const r = await s.hideSelection(' Project Halcyon ');
+  assert.equal(r.value, 'Project Halcyon');
+  assert.match(r.tag, /^TERM_\d+$/);
+  assert.equal(r.places, 3);
+  assert.equal(r.files, 2);
+  assert.doesNotMatch(all(), /Project Halcyon/);
+  assert.equal((all().match(new RegExp(`\\{\\{${r.tag}\\}\\}`, 'g')) || []).length, 3);
+  const listed = r.review.terms.find((t) => t.tag === r.tag);
+  assert.equal(listed.value, 'Project Halcyon');
+  assert.equal(listed.how, 'added in review', 'listed under Everything replaced like a word added in the box');
+
+  // Undo takes back exactly that hide: the text shows again and the key is as it was. The number is not given out again.
+  const u = await s.undoHide(r.id);
+  assert.equal(u.value, 'Project Halcyon');
+  assert.equal((all().match(/Project Halcyon/g) || []).length, 3);
+  assert.equal(JSON.stringify({ ...s.matter.state(), counters: null }), stateBefore);
+  assert.ok(!u.review.terms.some((t) => t.tag === r.tag));
+  assert.ok(!s.matter.keep.includes('Project Halcyon'), 'Undo is not "Don\'t hide": nothing is remembered as not to be hidden');
+  await assert.rejects(s.undoHide(r.id), /nothing to undo/);
+  const r2 = await s.hideSelection('Project Halcyon');
+  assert.notEqual(r2.tag, r.tag, 'a tag number is never reused');
+
+  // Undo is refused once something else has changed after the hide.
+  const r3 = await s.hideSelection('Tanjung Bidara');
+  assert.equal(r3.places, 1);
+  assert.equal(r3.files, 1);
+  await s.reviewAction({ type: 'add', text: 'old jetty', kind: 'OTHER' });
+  await assert.rejects(s.undoHide(r3.id), /Something else in the matter has changed/);
+  assert.doesNotMatch(all(), /Tanjung Bidara/, 'nothing was undone');
+
+  // Refused: text that is not showing as whole words (part of a word, or the inside of a tag), and nothing changes.
+  const before = JSON.stringify(s.matter.state());
+  await assert.rejects(s.hideSelection('Osm'), (e) => e.code === 'SELECTION' && /cannot find that text/.test(e.message));
+  await assert.rejects(s.hideSelection('TERM'), (e) => e.code === 'SELECTION');
+  await assert.rejects(s.hideSelection(`{{${r2.tag}}}`), /part of a tag/);
+  assert.equal(JSON.stringify(s.matter.state()), before);
+  for (const t of s.run.files.map((f) => f.cloaked)) assert.doesNotMatch(t, /\{\{[^}]*\{\{|\}\}[A-Z_0-9.]*\}\}/, 'no tag is damaged');
+
+  await s.close();
+  const log = await readFile(path.join(root4, 'matter', 'log.jsonl'), 'utf8');
+  assert.match(log, /"action":"manual-hide","places":3,"files":2,"new_tag":true/);
+  assert.match(log, /"change":"undo-manual-hide"/);
+  assert.ok(!/Halcyon|Tanjung|Bidara/.test(log), 'no value in the log');
+});
+
+test('select to hide: a word written in lower case where it is selected is hidden as written too', async () => {
+  const root5 = await mkdtemp(path.join(os.tmpdir(), 'cloak-hidesel-lc-'));
+  const src5 = path.join(root5, 'documents');
+  await mkdir(src5, { recursive: true });
+  await writeFile(path.join(src5, 'a.txt'), 'The site at bukit kerinchi flooded. Nobody told the owner.\n');
+  const { session: s } = await createMatter({ testMatter: true, dir: path.join(root5, 'matter'), password: PASSWORD, user: 'reviewer-one', kdf: FAST });
+  await s.cloakFolder({ folder: src5 });
+  const r = await s.hideSelection('bukit kerinchi');
+  assert.equal(r.places, 1);
+  assert.doesNotMatch(s.run.files[0].cloaked, /kerinchi/);
+  await s.undoHide(r.id);
+  assert.match(s.run.files[0].cloaked, /bukit kerinchi/);
+  assert.deepEqual(s.review.exactHides || [], []);
+  await s.close();
 });

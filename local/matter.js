@@ -13,6 +13,7 @@
 // and outside the cloaked folder. A second lawyer opens the same folder and
 // types the matter password. Only one person can have it open at a time.
 
+import { randomUUID } from 'node:crypto';
 import { appendFile, mkdir, readFile, readdir, rm, stat, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
@@ -374,6 +375,80 @@ class Session {
     // The log records what kind of change was made, never the value.
     await this.log('review-change', { change: action.type, tag: action.tag || action.into || undefined, file_number: action.number ? this.files[this.run.files.find((x) => x.index === action.number)?.fingerprint]?.number : undefined });
     return this.reviewData();
+  }
+
+  // ------------------------------------------------------------ quick manual redaction
+  //
+  // A reviewer selects text in the document viewer and presses "Hide this". It
+  // goes through the same "add" as the box at the top of the review screen (as
+  // "something else": the exact words), so it gets a tag, is listed under
+  // Everything replaced and can be shown again with "Don't hide". Like every
+  // review change it takes the sign-off away, and with it the double check:
+  // the review is finished again and the double check run again before export.
+
+  /** The parts of the matter a manual hide can change, as text, to compare and put back. */
+  hideSnapshot() {
+    const m = this.matter;
+    return { state: JSON.stringify({ ...m.state(), counters: null }), keep: [...m.keep], safeWords: [...m.safeWords], exactHides: JSON.stringify(this.review.exactHides || []) };
+  }
+
+  /** Hide the selected text everywhere in the matter. Returns where it was hidden, and an id for Undo. */
+  async hideSelection(text) {
+    if (!this.run) throw new Error(NOT_CLOAKED);
+    const value = review.selectionToHide(text);
+    const outside = (f) => (f.cloaked ? f.cloaked.replace(TOKEN_RE, ' ') : '');
+    const anyCase = new RegExp(wholeWord(value).source, 'iu');
+    if (!this.run.files.some((f) => anyCase.test(outside(f)))) {
+      throw Object.assign(new Error('Cloak cannot find that text as whole words still showing in the files. Select whole words that are not already hidden.'), { code: 'SELECTION' });
+    }
+    const before = this.hideSnapshot();
+    const had = this.matter.cloak.byValue.get(value.toLowerCase());
+    const count = (base) => this.run.files.map((f) => (f.cloaked ? [...f.cloaked.matchAll(TOKEN_RE)].filter((x) => x[1].split('.')[0] === base).length : 0));
+    const was = had ? count(had.split('.')[0]) : null;
+    const signedOff = !!this.review.complete;
+    await this.reviewAction({ type: 'add', text: value, kind: 'OTHER' });
+    const token = this.matter.cloak.byValue.get(value.toLowerCase());
+    // Still showing as written (in lower case, or where the word reads as an ordinary word): its exact text goes under the same tag.
+    if (token && this.run.files.some((f) => wholeWord(value).test(outside(f)))) {
+      this.addExactHide(value, token);
+      this.reapply();
+      await this.save();
+    }
+    const base = token ? token.split('.')[0] : null;
+    const now = base ? count(base) : this.run.files.map(() => 0);
+    const added = now.map((n, i) => Math.max(0, n - (was ? was[i] : 0)));
+    const places = added.reduce((a, b) => a + b, 0);
+    const created = !had && base ? base : null;
+    if (!places) {
+      // Nothing was hidden after all: put everything back as it was (the review stays reopened, which is the safe side).
+      review.undoAdd(this.matter, { token: created, keep: before.keep, safeWords: before.safeWords });
+      this.review.exactHides = JSON.parse(before.exactHides);
+      this.reapply();
+      await this.save();
+      throw Object.assign(new Error('Cloak could not hide that text: it is not found as whole words still showing. Select whole words, or type it in the box at the top of the review screen.'), { code: 'SELECTION' });
+    }
+    this.lastHide = { id: randomUUID(), value, token: created, before, after: this.hideSnapshot() };
+    await this.log('manual-hide', { places, files: added.filter((n) => n > 0).length, new_tag: !!created });
+    return { id: this.lastHide.id, value, tag: base, places, files: added.filter((n) => n > 0).length, wasSignedOff: signedOff, review: this.reviewData() };
+  }
+
+  /** Undo the last manual hide, and only that: refused once anything else has changed in the matter. */
+  async undoHide(id) {
+    const last = this.lastHide;
+    if (!last || last.id !== id) throw new Error('There is nothing to undo: that hide was already undone, or another change came after it. To show a word again, find it on the Everything replaced tab and press "Don\'t hide".');
+    const now = this.hideSnapshot();
+    if (now.state !== last.after.state || now.exactHides !== last.after.exactHides) {
+      this.lastHide = null;
+      throw new Error('Something else in the matter has changed since, so Undo could take back more than that one hide. To show it again, find it on the Everything replaced tab and press "Don\'t hide".');
+    }
+    review.undoAdd(this.matter, { token: last.token, keep: last.before.keep, safeWords: last.before.safeWords });
+    this.review.exactHides = JSON.parse(last.before.exactHides);
+    this.lastHide = null;
+    this.review.complete = null; // the sign-off is not given back: finish the review and run the double check again
+    this.reapply();
+    await this.save();
+    await this.log('review-change', { change: 'undo-manual-hide' });
+    return { value: last.value, review: this.reviewData() };
   }
 
   // ------------------------------------------------------------ chronology
