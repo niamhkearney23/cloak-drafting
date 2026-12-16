@@ -122,6 +122,11 @@ watch the files being read, then review.
 - **Everything replaced:** each term once, with its other forms, places and
   files. "Don't hide" removes it everywhere and remembers that; "Same as…"
   merges two tags.
+- **Select to hide:** in a file's cloaked text (Files, "View cloaked text"),
+  select anything still showing and press **Hide this** or the H key. It is
+  hidden in every file as a new tag, listed under Everything replaced, and
+  Undo takes it back. Any hide after the review is finished reopens the review,
+  so the double check has to run again before export.
 - **Files:** every file with its result, what was read, and why it is blocked
   if it is. A file that needs a manual check can be read and approved by a
   person; who approved it is recorded.
@@ -227,7 +232,7 @@ A matter is **Standard** (identifiers only: names, ID numbers, accounts, phones,
 
 **Dates are renumbered when the set of dates changes.** Adding a file with a new date can change the numbers of later dates. `datesVersion` goes up each time and is in the report: a draft made before that must not be restored with the new key without a warning.
 
-**What Strict still lets through.** Strict cannot see: places not on the list and without a cue word; products, brands and vessel names (not built); job titles other than the listed ones; unusual events and how something happened (free text, which is the lawyer's to judge: the highlight-and-tag tool on the review screen is not built yet); relative dates; amounts and dates written in words; anything in an image the OCR misread; names in Chinese, Tamil or Jawi script (flagged, or hidden whole as a passage); and the **shape** of the dispute: who sued whom for what and in what order, which a person who knows the case can recognise even with every value blurred. Strict lowers the chance of tying a text to a real dispute; it does not remove it.
+**What Strict still lets through.** Strict cannot see: places not on the list and without a cue word; products, brands and vessel names (not built); job titles other than the listed ones; unusual events and how something happened (free text, which is the lawyer's to judge: exact words can be hidden by selecting them in the file viewer, but a passage cannot be tagged as one described event); relative dates; amounts and dates written in words; anything in an image the OCR misread; names in Chinese, Tamil or Jawi script (flagged, or hidden whole as a passage); and the **shape** of the dispute: who sued whom for what and in what order, which a person who knows the case can recognise even with every value blurred. Strict lowers the chance of tying a text to a real dispute; it does not remove it.
 
 **The review screen** lists blurred facts separately from names, with counts. A single fact can be un-blurred (`unblurFact`); the matter records who did it and when, and the report lists it. The double checker (below) reads every file again before export and looks for every fact in any format.
 
