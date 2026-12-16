@@ -5,8 +5,9 @@ the code in this folder makes no network calls, and OCR runs locally with
 language data that ships with the app.
 
 Built so far: **feature 1, cloak a folder**, **feature 2, the key**,
-**feature 3, the review screen** and **feature 4, the double checker**, in one
-app window, with restoring a draft. The Claude connector comes next. Exported
+**feature 3, the review screen**, **feature 4, the double checker** and
+**feature 6, the local connector for Claude Desktop**, in one app window, with
+restoring a draft. Exported
 copies come with a report and a marker file (`REVIEWED-AND-DOUBLE-CHECKED.txt`)
 saying who reviewed them and who double-checked them, and when.
 
@@ -253,6 +254,81 @@ For each finding a person chooses **Hide it** (hidden as on the review screen, t
 No AI. Every sentence that has a date, an amount or a named party becomes a row: date, text, people, source file and part. Sorted by date; undated rows come last. Rows about the same event are grouped (same day, and the same amount or mostly the same words, with a small English/Malay/Chinese list of event words: meeting, agreement, deposit, payment, letter...). Rows that read as the same event but give a different date or amount are flagged. A person can edit, merge, delete and add rows, then **confirm** the table; any change takes the confirmation away. The confirmed table is exported as its own cloaked document (`000-chronology.cloaked.txt`), saying it was confirmed by a named reviewer (the name and time are in the matter log, not in the file). "Send chronology only" is `export({ only: 'chronology' })`.
 
 What it will miss or split: events whose rows use different words, languages with no entry in the word list, events described without a date, dates in words, relative dates ("14 days after the letter" is never worked out), and events that happened on the same day and read alike (they are joined). A conflict is only flagged when two rows are alike enough in wording. Measured results are in the session notes, not here, because they depend on the matter.
+
+## Claude Desktop (feature 6, the local connector)
+
+For lawyers who use the Claude Desktop app on the same computer. Once it is
+connected, Claude can read your cloaked copies itself, so you do not have to
+copy and paste them.
+
+**What Claude can see.** Only cloaked copies that Cloak exported after a
+person finished the review and the double check passed, and only while each
+copy is exactly as it was exported. Names and numbers show as tags such as
+`{{PERSON_1}}`. Each matter is shown to Claude by a short ID
+(`matter-3f2a91c0b7d4`), never by its name; Cloak shows which ID is which
+(Home, then **Claude Desktop**, and after each export). Only the newest
+export of each matter is shared.
+
+**What Claude cannot see.** The matter key, the real names and numbers, the
+original documents, the matter folder, the report, folder names, or anything
+else on the computer. A copy edited after export (say, a real name typed
+back in), a file added to the export folder by hand, a file replaced by a
+link, or a folder moved away is refused with a plain message, and none of
+its text is given. Claude cannot put the real names back: you do that in
+Cloak, with **Restore a draft**, as before. An evaluation copy of Cloak shares
+test matters only, just as it exports only test matters.
+
+**How to connect.** In Cloak, on the home screen, choose **Claude Desktop**.
+The screen shows exactly what will be added to Claude Desktop's settings file
+(`~/Library/Application Support/Claude/claude_desktop_config.json` on a Mac,
+`%APPDATA%\Claude\claude_desktop_config.json` on Windows). Press **Connect
+Claude Desktop** and confirm. Cloak copies the old file first (next to it, as
+`claude_desktop_config.json.cloak-backup-<date>`), adds only its own entry
+(`cloak`) and keeps every other connector and setting. Then quit Claude
+Desktop completely and open it again. In Claude, ask for example "List my
+Cloak matters" or "Read the cloaked files of matter-3f2a91c0b7d4".
+
+**How to disconnect.** Same screen, **Disconnect**: Cloak takes out its own
+entry and nothing else, after copying the file again. To stop sharing one
+matter while staying connected, press **Stop sharing** next to it.
+
+**How it works, for IT.** Claude Desktop starts Cloak's own program in Node
+mode (`ELECTRON_RUN_AS_NODE=1`) on `connector-main.js` and talks to it over
+standard input and output (MCP, newline-delimited JSON-RPC, written by hand:
+no extra library). It opens no port and makes no network connection
+(`test/connector.test.js` checks every module it loads and runs a whole
+session with Node's network functions switched off). Tools:
+`list_matters` (added because matters are named by ID only, so Claude needs a
+way to find them), `list_matter_files`, `get_cloaked_file`,
+`get_cloaked_folder`. All are read-only. At each export Cloak notes in its own
+data folder (`connector/exports.json`) the export folder, who signed the
+review off and when, who double-checked and when, whether it is a test
+matter, and the size and SHA-256 fingerprint of every file written,
+including `REVIEWED-AND-DOUBLE-CHECKED.txt`. The connector serves a file only
+if it is on that record and matches it byte for byte.
+
+**Limits.**
+
+- Claude Desktop only, on Windows and Mac. ChatGPT and claude.ai in a browser
+  would need a server on the internet that reaches into the computer, which
+  breaks the rule that nothing leaves the machine, so they are not supported.
+- Once Claude has read a cloaked copy, it is sent to Anthropic as part of your
+  conversation, as when you paste it. That is the point of cloaking it; the
+  connector itself sends nothing.
+- The record and the fingerprints sit in your own user folder. They stop
+  mistakes (an edited copy, a stray file, an unreviewed folder); they do not
+  stop someone who can already change files in your user folder.
+- The record holds the location of each export folder. Folder names can hold
+  a client's name: the location stays on this computer and is never given to
+  Claude.
+- Copies exported before this version of Cloak are not on the record: export
+  the matter again.
+- Not tested with the real Claude Desktop in development (it does not run
+  there). The protocol is tested with a test client that speaks it the same
+  way. Claude Desktop installed from the Microsoft Store keeps its settings in
+  a different folder, which Cloak does not look in yet.
+- If Cloak is moved or updated to a new folder, the screen says "Connected to
+  an older copy of Cloak": press **Connect again**.
 
 ## Checks on a draft (feature 8, checks 1 to 3, in the desktop app)
 

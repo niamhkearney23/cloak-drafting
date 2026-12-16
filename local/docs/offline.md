@@ -38,6 +38,16 @@ files and in-memory data (table below). Node's network functions are **not**
 switched off inside the installed app: this rests on how the libraries are
 called, and on the tests.
 
+**The local connector for Claude Desktop** (`connector-main.js`, feature 6)
+is a separate small program that Claude Desktop starts on the same computer
+(Cloak's own program in Node mode). It talks to Claude Desktop only through
+its standard input and output: no port, no socket, no network module. It
+loads only `node:fs`, `node:path`, `node:crypto` and Cloak's own files, and
+`test/connector.test.js` checks that list and runs a whole session with
+Node's network functions switched off to throw. What Claude Desktop then does
+with the cloaked text it has read (it sends it to Anthropic as part of the
+conversation) is outside Cloak, exactly as when a lawyer pastes it.
+
 **The tests** (all run with `npm test`; the window ones need a display):
 
 - `test/offline.test.js`: a whole cloak of the made-up 20-file matter (Word,
