@@ -6,21 +6,16 @@
 <title>This page has been redacted | Cloak</title>
 <meta name="robots" content="noindex">
 <meta name="color-scheme" content="dark">
-<meta name="theme-color" content="#10291D">
+<meta name="theme-color" content="#0E2A1C">
 <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/styles.css">
 <script src="/boot.js"></script>
 <script src="/main.js" defer></script>
 </head>
 <body class="page page-nf">
-<div class="grain" aria-hidden="true"></div>
 <a class="skip" href="#main">Skip to content</a>
 <header class="hdr" id="hdr">
-  <a class="brand" href="/index.html" aria-label="Cloak, home">
-    <svg class="mark" viewBox="0 0 100 100" aria-hidden="true" focusable="false"><path class="mark-c" d="M79.1 25.6A38 38 0 1 0 79.1 74.4"/><rect class="mark-b" x="47" y="44.5" width="44" height="11" rx="1"/></svg>
-    <span class="wm">Cloak</span>
-    <span class="brand-veil" aria-hidden="true"></span>
-  </a>
+  <a class="brand" href="/index.html" aria-label="Cloak, home"><svg class="wm" viewBox="0 0 3548 880" aria-hidden="true" focusable="false"><g transform="translate(0 830) scale(1 -1)"><g class="wm-l"><path transform="translate(0 0)" d="M387 -15Q217 -15 123.5 92.0Q30 199 30 390Q30 579 122.0 687.0Q214 795 386 795Q489 795 562.0 756.5Q635 718 676.0 650.0Q717 582 724 494H557Q549 576 504.0 622.5Q459 669 387 669Q296 669 250.0 596.0Q204 523 204 389Q204 250 251.5 180.5Q299 111 386 111Q461 111 505.5 159.0Q550 207 557 286H724Q717 198 676.0 130.0Q635 62 562.5 23.5Q490 -15 387 -15Z"/><path transform="translate(722 0)" d="M76 0V780H244V132H570V0Z"/><path transform="translate(2066 0)" d="M8 0V6L243 780H506L742 6V0H570L381 650H357L166 0ZM203 195 238 321H500L535 195Z"/><path transform="translate(2788 0)" d="M76 0V780H240V480H300L524 780H710V774L440 422L754 6V0H554L300 348H240V0Z"/></g></g><rect class="wm-bar" x="1324" y="20" width="740" height="840"/></svg></a>
   <nav class="nav" aria-label="Pages">
     <a class="nl" href="/index.html"><span>Home</span></a>
     <a class="nl" href="/privacy.html"><span>Privacy</span></a>
@@ -30,14 +25,24 @@
 </header>
 <main id="main" tabindex="-1">
 <section class="nf" aria-labelledby="nf-h">
-  <p class="nf-bar" aria-hidden="true"><span>{{PAGE_404}}</span></p>
-  <h1 id="nf-h">This page has been <em>redacted.</em></h1>
-  <p>The address you followed does not lead anywhere on this site. Perhaps it never did.</p>
-  <p><a class="btn btn-ivory" href="/index.html">Back to the beginning</a></p>
+  <div class="nf-copy">
+    <p class="tag">Error 404</p>
+    <h1 id="nf-h">This page has been redacted.</h1>
+    <p>The address you followed does not lead anywhere on this site. Perhaps it never did.</p>
+    <a class="btn btn-light" href="/index.html">Back to the beginning</a>
+  </div>
+  <div class="nf-photo" aria-hidden="true">
+    <picture>
+      <source type="image/avif" srcset="/assets/img/face-alt-800.avif 800w, /assets/img/face-alt-1400.avif 1400w" sizes="(max-width: 759px) 112vw, 50vw">
+      <source type="image/webp" srcset="/assets/img/face-alt-800.webp 800w, /assets/img/face-alt-1400.webp 1400w" sizes="(max-width: 759px) 112vw, 50vw">
+      <img class="photo-img" src="/assets/img/face-alt-800.jpg" srcset="/assets/img/face-alt-800.jpg 800w, /assets/img/face-alt-1400.jpg 1400w" sizes="(max-width: 759px) 112vw, 50vw" width="800" height="768" alt="">
+    </picture>
+    <div class="strip"><span class="strip-tag">{{PAGE_404}}</span></div>
+  </div>
 </section>
 </main>
 <footer class="foot">
-  <p class="foot-sig">Designed to forget. <span>Built by Lawgistics.</span></p>
+  <p class="foot-sig">Designed to forget. Built by Lawgistics.</p>
   <nav class="foot-nav" aria-label="Footer"><a class="nl" href="/privacy.html"><span>Privacy</span></a><a class="nl" href="/terms.html"><span>Terms</span></a></nav>
   <p class="foot-legal">Not legal advice.</p>
 </footer>

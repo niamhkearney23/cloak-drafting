@@ -3,42 +3,35 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Cloak: the art of disappearing</title>
-<meta name="description" content="Cloak is a desktop app for Malaysian law firms. It hides your client's names, numbers and addresses before a case document goes to an AI tool, keeps the real details on your own computer, and puts them back in the draft. In pilot.">
+<title>Cloak | Justice is blind. AI should be too.</title>
+<meta name="description" content="Cloak removes sensitive client details before you share documents with AI. Restore them locally when you're done. A desktop app for Malaysian law firms, by Lawgistics. In pilot.">
 <meta name="color-scheme" content="dark">
-<meta name="theme-color" content="#10291D">
-<meta property="og:title" content="Cloak: the art of disappearing">
-<meta property="og:description" content="Justice is blind. Your AI should be too. A desktop app for Malaysian law firms, by Lawgistics. In pilot.">
+<meta name="theme-color" content="#0E2A1C">
+<meta property="og:title" content="Cloak | Justice is blind. AI should be too.">
+<meta property="og:description" content="Cloak removes sensitive client details before you share documents with AI. Restore them locally when you're done. By Lawgistics. In pilot.">
 <meta property="og:type" content="website">
 <!-- PLACEHOLDER: replace YOUR-DOMAIN with the real domain (see README). -->
 <meta property="og:image" content="https://YOUR-DOMAIN/assets/og-image.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
-<link rel="preload" href="assets/fonts/cormorant-garamond-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="assets/fonts/cormorant-garamond-latin-wght-italic.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" as="image" type="image/avif" imagesrcset="assets/img/hero-960.avif 960w, assets/img/hero-1440.avif 1440w, assets/img/hero-1920.avif 1920w" imagesizes="(max-width: 700px) 170vw, (max-aspect-ratio: 1/1) 150vw, 130vw">
+<link rel="preload" href="assets/fonts/familjen-grotesk-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" as="image" type="image/avif" imagesrcset="assets/img/face-800.avif 800w, assets/img/face-1300.avif 1300w, assets/img/face-1900.avif 1900w" imagesizes="(max-width: 999px) 120vw, 66vw">
 <link rel="stylesheet" href="styles.css">
 <noscript><link rel="stylesheet" href="noscript.css"></noscript>
 <script src="boot.js"></script>
 <script src="main.js" defer></script>
-<script src="dissolve.js" defer></script>
 </head>
 <body>
 <div class="loader" id="loader" aria-hidden="true">
-  <p class="loader-line"><span class="loader-word">Protecting identities</span><span class="loader-dots">...</span></p>
+  <p class="loader-line"><span class="loader-word">Protecting identities</span></p>
 </div>
-<div class="grain" aria-hidden="true"></div>
 <div class="cursor-bar" id="cursorBar" aria-hidden="true"></div>
 <a class="skip" href="#main">Skip to content</a>
 
 <header class="hdr" id="hdr">
-  <a class="brand" href="#top" aria-label="Cloak, back to the top">
-    <svg class="mark" viewBox="0 0 100 100" aria-hidden="true" focusable="false"><path class="mark-c" d="M79.1 25.6A38 38 0 1 0 79.1 74.4"/><rect class="mark-b" x="47" y="44.5" width="44" height="11" rx="1"/></svg>
-    <span class="wm">Cloak</span>
-    <span class="brand-veil" aria-hidden="true"></span>
-  </a>
+  <a class="brand" href="#top" aria-label="Cloak, back to the top"><svg class="wm" viewBox="0 0 3548 880" aria-hidden="true" focusable="false"><g transform="translate(0 830) scale(1 -1)"><g class="wm-l"><path transform="translate(0 0)" d="M387 -15Q217 -15 123.5 92.0Q30 199 30 390Q30 579 122.0 687.0Q214 795 386 795Q489 795 562.0 756.5Q635 718 676.0 650.0Q717 582 724 494H557Q549 576 504.0 622.5Q459 669 387 669Q296 669 250.0 596.0Q204 523 204 389Q204 250 251.5 180.5Q299 111 386 111Q461 111 505.5 159.0Q550 207 557 286H724Q717 198 676.0 130.0Q635 62 562.5 23.5Q490 -15 387 -15Z"/><path transform="translate(722 0)" d="M76 0V780H244V132H570V0Z"/><path transform="translate(2066 0)" d="M8 0V6L243 780H506L742 6V0H570L381 650H357L166 0ZM203 195 238 321H500L535 195Z"/><path transform="translate(2788 0)" d="M76 0V780H240V480H300L524 780H710V774L440 422L754 6V0H554L300 348H240V0Z"/></g></g><rect class="wm-bar" x="1324" y="20" width="740" height="840"/></svg></a>
   <nav class="nav" aria-label="Sections">
-    <a class="nl" href="#see"><span>The letter</span></a>
+    <a class="nl" href="#letter"><span>The letter</span></a>
     <a class="nl" href="#claude"><span>With Claude</span></a>
     <a class="nl" href="#unseen"><span>Privacy</span></a>
   </nav>
@@ -47,187 +40,111 @@
 
 <main id="main" tabindex="-1">
 
-<!-- 01 THE OPENING -->
 <section class="hero" id="top" aria-labelledby="hero-h">
-  <div class="hero-stage" aria-hidden="true">
-    <div class="bust" id="bust">
-      <picture>
-        <source type="image/avif" srcset="assets/img/hero-960.avif 960w, assets/img/hero-1440.avif 1440w, assets/img/hero-1920.avif 1920w" sizes="(max-width: 700px) 170vw, (max-aspect-ratio: 1/1) 150vw, 130vw">
-        <source type="image/webp" srcset="assets/img/hero-960.webp 960w, assets/img/hero-1440.webp 1440w, assets/img/hero-1920.webp 1920w" sizes="(max-width: 700px) 170vw, (max-aspect-ratio: 1/1) 150vw, 130vw">
-        <img class="bust-img" id="bustImg" src="assets/img/hero-1440.jpg" srcset="assets/img/hero-960.jpg 960w, assets/img/hero-1440.jpg 1440w, assets/img/hero-1920.jpg 1920w" sizes="(max-width: 700px) 170vw, (max-aspect-ratio: 1/1) 150vw, 130vw" width="1440" height="810" alt="" fetchpriority="high">
-      </picture>
-      <div class="halftone"></div>
-      <div class="blind" id="blind"><span class="blind-tag" id="blindTag">{{PERSON_1}}</span><span class="caret"></span></div>
-    </div>
-  </div>
-  <div class="hero-shade" aria-hidden="true"></div>
+  <h1 class="hero-h" id="hero-h"><span class="hl"><span>Justice</span></span> <span class="hl"><span>is blind.</span></span> <span class="hl"><span>AI should</span></span> <span class="hl"><span>be too.</span></span></h1>
 
-  <div class="hero-copy">
-    <p class="eyebrow"><span>Cloak</span> by Lawgistics</p>
-    <h1 id="hero-h"><span class="hl hl-1"><span>Justice is blind.</span></span> <span class="hl hl-2"><span>Your AI should be too.</span></span></h1>
-    <div class="hero-foot">
-      <p class="lede">Cloak hides your client’s names, identity card numbers, addresses and amounts before a case document goes to an AI tool. The real details stay on your own computer.</p>
-      <p class="actions"><a class="btn btn-ivory" href="#pilot" data-contact>Request pilot access</a><a class="link-quiet" href="#see">See it disappear</a></p>
-    </div>
+  <div class="photo" id="photo" aria-hidden="true">
+    <picture>
+      <source type="image/avif" srcset="assets/img/face-800.avif 800w, assets/img/face-1300.avif 1300w, assets/img/face-1900.avif 1900w" sizes="(max-width: 999px) 120vw, 66vw">
+      <source type="image/webp" srcset="assets/img/face-800.webp 800w, assets/img/face-1300.webp 1300w, assets/img/face-1900.webp 1900w" sizes="(max-width: 999px) 120vw, 66vw">
+      <img class="photo-img" id="photoImg" src="assets/img/face-1300.jpg" srcset="assets/img/face-800.jpg 800w, assets/img/face-1300.jpg 1300w, assets/img/face-1900.jpg 1900w" sizes="(max-width: 999px) 120vw, 66vw" width="1300" height="1141" alt="" fetchpriority="high">
+    </picture>
+    <span class="strip-anchor" id="stripAnchor"></span>
+    <div class="strip" id="strip"><span class="strip-tag" id="stripTag">{{PERSON_1}}</span></div>
+    <div class="strip strip-edges" id="stripEdges"><i></i><i></i></div>
   </div>
-  <p class="fig"><span class="fig-no">Fig. I</span> Iustitia, in marble. Her eyes, redacted.</p>
+
+  <div class="hero-rest">
+    <p class="lede">Cloak removes sensitive client details before you share documents with AI. Restore them locally when you’re done.</p>
+    <p class="actions"><a class="btn btn-light" href="#letter">Try the interactive demo<span class="btn-arrow" aria-hidden="true"></span></a><a class="btn btn-dark" href="#pilot" data-contact>Request pilot access</a></p>
+  </div>
+  <p class="sr-only">Picture: a close-up of a weathered marble face. A black redaction bar covers her eyes and runs off the edge of the screen. It carries the tag PERSON_1.</p>
 </section>
 
-<!-- 02 THE INTERACTIVE MAGIC -->
-<section class="see" id="see" aria-labelledby="see-h">
-  <div class="see-sky" aria-hidden="true"><canvas id="dissolve" class="dissolve"></canvas></div>
-  <div class="see-intro">
-    <p class="kicker"><span class="kn">02</span> The letter</p>
-    <h2 id="see-h" class="display see-h">Now you see it.</h2>
-    <p class="see-note">She is made of a letter of demand: every character in the figure comes from the letter below. Scroll, and it comes apart.</p>
-    <p class="sr-only">Decoration: the statue, drawn in thousands of small letters, comes apart as you scroll and settles into the made-up letter of demand that follows.</p>
+<section class="letter" id="letter" aria-labelledby="letter-h">
+  <div class="letter-head">
+    <p class="tag">The demo</p>
+    <h2 id="letter-h" class="big-h">Redact a letter of demand.</h2>
   </div>
-
-  <div class="doc-zone" id="docZone">
-    <p class="display see-dont">Now you don’t.</p>
-    <div class="doc-grid">
-      <div class="doc-col">
-        <article class="doc" id="doc" aria-labelledby="doc-title">
-          <div class="doc-text" id="docText">
-            <p class="lh-firm">Contoh, Rekaan &amp; Rakan</p>
-            <p class="lh-sub">Advocates &amp; Solicitors, Kuala Lumpur</p>
-            <p class="doc-meta"><span>Our ref. CRR/LIT/0417/26</span><span>14 December 2026</span></p>
-            <p class="doc-via">By hand and A.R. registered post</p>
-            <p class="doc-addr"><span class="pii" data-tag="COMPANY_1">Gudang Lima Sdn Bhd</span> <span class="pii" data-tag="REG_NO_1">(201901023456)</span><br><span class="pii" data-tag="ADDRESS_1">No. 12, Jalan Perusahaan 3, Taman Industri Rekaan, 41050 Klang</span></p>
-            <p>Attention: <span class="pii" data-tag="PERSON_2">Nurul Huda binti Rahmat</span>, Director</p>
-            <p>Dear Sirs,</p>
-            <h3 class="doc-re" id="doc-title">Demand for <span class="pii" data-tag="AMOUNT_1">RM 48,500.00</span> owed by <span class="pii" data-tag="COMPANY_1">Gudang Lima Sdn Bhd</span> to <span class="pii" data-tag="PERSON_1">Tan Ah Kow</span></h3>
-            <ol class="doc-ol">
-              <li><span class="li-n">1.</span>We act for <span class="pii" data-tag="PERSON_1">Tan Ah Kow</span> (NRIC No. <span class="pii" data-tag="NRIC_1">690230-10-5523</span>) of <span class="pii" data-tag="ADDRESS_2">No. 8, Lorong Damai 2, 47300 Petaling Jaya</span>.</li>
-              <li><span class="li-n">2.</span>Under a warehousing agreement dated 3 March 2025, <span class="pii" data-tag="COMPANY_1">Gudang Lima Sdn Bhd</span> agreed to pay our client for storage and handling. The goods were delivered by our client’s lorry, <span class="pii" data-tag="VEHICLE_1">WXY 4821</span>, to your premises at <span class="pii" data-tag="ADDRESS_1">No. 12, Jalan Perusahaan 3</span>.</li>
-              <li><span class="li-n">3.</span>Invoices for April to September 2025 remain unpaid. Your director, <span class="pii" data-tag="PERSON_2">Nurul Huda binti Rahmat</span> (NRIC No. <span class="pii" data-tag="NRIC_2">811304-14-6620</span>), admitted the debt on 2 October 2025 by email from <span class="pii" data-tag="EMAIL_1">nurulhuda@gudanglima.example</span> and by telephone from <span class="pii" data-tag="PHONE_1">+60 12-345 6789</span>.</li>
-              <li><span class="li-n">4.</span>Take notice that you are to pay <span class="pii" data-tag="AMOUNT_1">RM 48,500.00</span>, with interest at 5% a year, within fourteen (14) days of this letter, into our client’s account no. <span class="pii" data-tag="ACCOUNT_1">5140 2233 8817</span>.</li>
-              <li><span class="li-n">5.</span>Failing which, our client has instructed us to sue <span class="pii" data-tag="COMPANY_1">Gudang Lima Sdn Bhd</span> for <span class="pii" data-tag="AMOUNT_1">RM 48,500.00</span>, interest and costs, without further notice.</li>
-            </ol>
-            <p class="doc-sign">Yours faithfully,<br><span class="doc-firm">Contoh, Rekaan &amp; Rakan</span></p>
-            <p class="doc-cc">c.c. <span class="pii" data-tag="PERSON_1">Tan Ah Kow</span>, <span class="pii" data-tag="PHONE_2">+60 16-220 4471</span>, <span class="pii" data-tag="EMAIL_2">tan.ahkow@mail.example</span></p>
-          </div>
-          <div class="sweep" id="sweep" role="slider" tabindex="0" aria-label="Redaction bar. Use the up and down arrow keys to move it down the letter." aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-valuetext="At the top of the letter. 0 of 24 details hidden.">
-            <span class="sweep-grip" aria-hidden="true"><span class="sweep-arrow"></span>Drag</span>
-          </div>
-        </article>
-        <p class="doc-foot">A made-up letter. Every name, number and address in it is invented.</p>
-      </div>
-      <aside class="doc-side" aria-label="Redaction controls">
-        <p class="tally" aria-hidden="true"><span class="tally-n" id="tallyN">0</span><span class="tally-of">of 24</span></p>
-        <p class="tally-words" id="tallyWords" aria-live="polite">0 of 24 details hidden.</p>
-        <p class="side-p">Drag the black bar down the letter. The names, identity card numbers, addresses and amounts go. The demand, the dates and the deadline stay: that is the part the AI needs.</p>
-        <p class="side-btns"><button class="btn btn-ink" type="button" id="redactAll">Redact all</button><button class="btn-text" type="button" id="resetDoc">Reset</button></p>
-        <p class="side-hint">Or tap a detail. With a keyboard, focus the bar and use the arrow keys.</p>
-      </aside>
+  <div class="letter-grid">
+    <div class="doc-col">
+      <article class="doc" id="doc" aria-labelledby="doc-title">
+        <div class="doc-text" id="docText">
+          <p class="lh-firm">Contoh, Rekaan &amp; Rakan</p>
+          <p class="lh-sub">Advocates &amp; Solicitors, Kuala Lumpur</p>
+          <p class="doc-meta"><span>Our ref. CRR/LIT/0417/26</span><span>14 December 2026</span></p>
+          <p class="doc-via">By hand and A.R. registered post</p>
+          <p class="doc-addr"><span class="pii" data-tag="COMPANY_1">Gudang Lima Sdn Bhd</span> <span class="pii" data-tag="REG_NO_1">(201901023456)</span><br><span class="pii" data-tag="ADDRESS_1">No. 12, Jalan Perusahaan 3, Taman Industri Rekaan, 41050 Klang</span></p>
+          <p>Attention: <span class="pii" data-tag="PERSON_2">Nurul Huda binti Rahmat</span>, Director</p>
+          <p>Dear Sirs,</p>
+          <h3 class="doc-re" id="doc-title">Demand for <span class="pii" data-tag="AMOUNT_1">RM 48,500.00</span> owed by <span class="pii" data-tag="COMPANY_1">Gudang Lima Sdn Bhd</span> to <span class="pii" data-tag="PERSON_1">Tan Ah Kow</span></h3>
+          <ol class="doc-ol">
+            <li><span class="li-n">1.</span>We act for <span class="pii" data-tag="PERSON_1">Tan Ah Kow</span> (NRIC No. <span class="pii" data-tag="NRIC_1">690230-10-5523</span>) of <span class="pii" data-tag="ADDRESS_2">No. 8, Lorong Damai 2, 47300 Petaling Jaya</span>.</li>
+            <li><span class="li-n">2.</span>Under a warehousing agreement dated 3 March 2025, <span class="pii" data-tag="COMPANY_1">Gudang Lima Sdn Bhd</span> agreed to pay our client for storage and handling. The goods were delivered by our client’s lorry, <span class="pii" data-tag="VEHICLE_1">WXY 4821</span>, to your premises at <span class="pii" data-tag="ADDRESS_1">No. 12, Jalan Perusahaan 3</span>.</li>
+            <li><span class="li-n">3.</span>Invoices for April to September 2025 remain unpaid. Your director, <span class="pii" data-tag="PERSON_2">Nurul Huda binti Rahmat</span> (NRIC No. <span class="pii" data-tag="NRIC_2">811304-14-6620</span>), admitted the debt on 2 October 2025 by email from <span class="pii" data-tag="EMAIL_1">nurulhuda@gudanglima.example</span> and by telephone from <span class="pii" data-tag="PHONE_1">+60 12-345 6789</span>.</li>
+            <li><span class="li-n">4.</span>Take notice that you are to pay <span class="pii" data-tag="AMOUNT_1">RM 48,500.00</span>, with interest at 5% a year, within fourteen (14) days of this letter, into our client’s account no. <span class="pii" data-tag="ACCOUNT_1">5140 2233 8817</span>.</li>
+            <li><span class="li-n">5.</span>Failing which, our client has instructed us to sue <span class="pii" data-tag="COMPANY_1">Gudang Lima Sdn Bhd</span> for <span class="pii" data-tag="AMOUNT_1">RM 48,500.00</span>, interest and costs, without further notice.</li>
+          </ol>
+          <p class="doc-sign">Yours faithfully,<br><span class="doc-firm">Contoh, Rekaan &amp; Rakan</span></p>
+          <p class="doc-cc">c.c. <span class="pii" data-tag="PERSON_1">Tan Ah Kow</span>, <span class="pii" data-tag="PHONE_2">+60 16-220 4471</span>, <span class="pii" data-tag="EMAIL_2">tan.ahkow@mail.example</span></p>
+        </div>
+        <div class="sweep" id="sweep" role="slider" tabindex="0" aria-label="Redaction bar. Use the up and down arrow keys to move it down the letter." aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-valuetext="At the top of the letter. 0 of 24 details hidden.">
+          <span class="sweep-grip" aria-hidden="true">Drag</span>
+        </div>
+      </article>
+      <p class="doc-foot">A made-up letter. Every name, number and address in it is invented.</p>
     </div>
+    <aside class="doc-side" aria-label="Redaction controls">
+      <p class="tally" aria-hidden="true"><span class="tally-n" id="tallyN">0</span><span class="tally-of">/24</span></p>
+      <p class="tally-words" id="tallyWords" aria-live="polite">0 of 24 details hidden.</p>
+      <p class="side-p">Drag the black bar down the letter. Names, card numbers, addresses and amounts go. The demand, the dates and the deadline stay: that is the part the AI needs.</p>
+      <p class="side-btns"><button class="btn btn-dark btn-sm" type="button" id="redactAll">Redact all</button><button class="btn-text" type="button" id="resetDoc">Reset</button></p>
+      <p class="side-hint">Or tap a detail. With a keyboard, focus the bar and use the arrow keys.</p>
+    </aside>
   </div>
 </section>
 
-<!-- 03 THE CLAUDE EXPERIENCE (PLANNED) -->
 <section class="claude" id="claude" aria-labelledby="claude-h">
-  <div class="claude-in">
-    <div class="claude-copy">
-      <p class="planned"><span class="planned-dot" aria-hidden="true"></span>Planned connector <span class="planned-sep" aria-hidden="true"></span> Coming soon</p>
-      <h2 id="claude-h" class="display"><span>Tell Claude everything.</span> <em>Except who.</em></h2>
-      <p class="claude-p">We are building a connector so that Claude, Anthropic’s assistant, can open a matter’s cloaked files straight from Cloak. It is not built yet. Today, Cloak gives you cloaked copies to take to the AI tool your firm uses.</p>
-      <p class="claude-p small">The exchange here illustrates the planned connector, using the made-up letter above.</p>
-    </div>
-
-    <div class="convo-wrap">
-      <div class="convo" id="convo">
-        <p class="convo-top"><span>Matter: {{COMPANY_1}} debt claim</span><span class="convo-state">Planned</span></p>
-        <ol class="msgs" id="msgs">
-          <li class="msg msg-lawyer">
-            <p class="who">Lawyer</p>
-            <p class="say">Draft a letter of demand for this matter.</p>
-          </li>
-          <li class="msg msg-cloak">
-            <p class="who">Cloak</p>
-            <p class="say"><strong>24 sensitive details detected.</strong> Review before sharing.</p>
-            <p class="kinds"><span>5 people</span><span>4 company names</span><span>3 amounts</span><span>3 addresses</span><span>2 NRIC numbers</span><span>7 other</span></p>
-            <p class="say quiet">Reviewed by a person at the firm. Second check clear. Only the tags go to Claude.</p>
-          </li>
-          <li class="msg msg-claude">
-            <p class="who">Claude</p>
-            <p class="say draft" id="draft">We act on behalf of <span class="t">{{PERSON_1}}</span> in respect of the outstanding sum of <span class="t">{{AMOUNT_1}}</span> due from <span class="t">{{COMPANY_1}}</span> under the warehousing agreement dated 3 March 2025. Your director, <span class="t">{{PERSON_2}}</span>, admitted this debt in writing on 2 October 2025. Unless <span class="t">{{AMOUNT_1}}</span> is paid within fourteen days, our client has instructed us to commence proceedings without further notice.</p>
-          </li>
-        </ol>
-        <p class="restore-row"><button class="btn-bracket" type="button" id="restore" aria-pressed="false" aria-controls="local"><span class="br" aria-hidden="true">[</span><span class="restore-label" id="restoreLabel">Restore identities</span><span class="br" aria-hidden="true">]</span></button></p>
-      </div>
-
-      <figure class="local" id="local" aria-labelledby="local-cap">
-        <figcaption id="local-cap" class="local-cap"><span class="local-dot" aria-hidden="true"></span>On your computer</figcaption>
-        <div class="local-paper">
-          <p class="local-file">draft-letter-of-demand.docx</p>
-          <p class="local-text" id="localText">We act on behalf of <span class="r" data-tag="PERSON_1"><span class="r-real">Tan Ah Kow</span></span> in respect of the outstanding sum of <span class="r" data-tag="AMOUNT_1"><span class="r-real">RM 48,500.00</span></span> due from <span class="r" data-tag="COMPANY_1"><span class="r-real">Gudang Lima Sdn Bhd</span></span> under the warehousing agreement dated 3 March 2025. Your director, <span class="r" data-tag="PERSON_2"><span class="r-real">Nurul Huda binti Rahmat</span></span>, admitted this debt in writing on 2 October 2025. Unless <span class="r" data-tag="AMOUNT_1"><span class="r-real">RM 48,500.00</span></span> is paid within fourteen days, our client has instructed us to commence proceedings without further notice.</p>
-          <p class="local-check" id="localCheck" aria-live="polite">Not restored. The real details wait in the encrypted key on this computer.</p>
-        </div>
-      </figure>
-    </div>
+  <div class="claude-copy">
+    <p class="planned">Planned</p>
+    <h2 id="claude-h" class="mid-h">Tell Claude everything. Except who.</h2>
+    <p class="claude-p">A connector so that Claude can open a matter’s cloaked files straight from Cloak. It is not built yet. Today, Cloak gives you cloaked copies to take to the AI tool your firm uses.</p>
   </div>
-</section>
-
-<!-- 04 THE PRIVACY SECTION -->
-<section class="unseen" id="unseen" aria-labelledby="unseen-h">
-  <div class="unseen-stage" aria-hidden="true">
-    <div class="unseen-pin">
-      <div class="slips" id="slips">
-        <div class="slip s1" data-depth="0.9"><p>the Plaintiff, <b>{{PERSON_1}}</b>, of <b>{{ADDRESS_2}}</b>,</p><p>claims the sum of <b>{{AMOUNT_1}}</b></p></div>
-        <div class="slip s2" data-depth="0.45"><p>NRIC No. <b>{{NRIC_1}}</b></p></div>
-        <div class="slip s3" data-depth="1.25"><p>Statutory declaration of <b>{{PERSON_3}}</b>,</p><p>holder of passport no. <b>{{PASSPORT_1}}</b></p></div>
-        <div class="slip s4" data-depth="0.6"><p>Tel. <b>{{PHONE_1}}</b></p><p>Email <b>{{EMAIL_1}}</b></p></div>
-        <div class="slip s5" data-depth="1.1"><p>between <b>{{COMPANY_1}}</b> (the Landlord)</p><p>and <b>{{PERSON_2}}</b> (the Tenant)</p></div>
-        <div class="slip s6" data-depth="0.35"><p>Account no. <b>{{ACCOUNT_1}}</b></p></div>
-        <div class="slip s7" data-depth="0.8"><p>In the High Court in Malaya at <b>{{PLACE_1}}</b></p><p>Civil Suit No. <b>{{CASE_NO_1}}</b></p></div>
-      </div>
-      <div class="head" id="head">
-        <div class="head-turn" id="headTurn">
-          <picture>
-            <source type="image/avif" srcset="assets/img/head-open-600.avif 600w, assets/img/head-open-960.avif 960w" sizes="(max-width: 700px) 100vw, 60vw">
-            <source type="image/webp" srcset="assets/img/head-open-600.webp 600w, assets/img/head-open-960.webp 960w" sizes="(max-width: 700px) 100vw, 60vw">
-            <img class="head-img" src="assets/img/head-open-960.jpg" srcset="assets/img/head-open-600.jpg 600w, assets/img/head-open-960.jpg 960w" sizes="(max-width: 700px) 100vw, 60vw" width="960" height="1056" alt="" loading="lazy" decoding="async">
-          </picture>
-          <picture class="veil" id="veil">
-            <source type="image/avif" srcset="assets/img/head-veiled-600.avif 600w, assets/img/head-veiled-960.avif 960w" sizes="(max-width: 700px) 100vw, 60vw">
-            <source type="image/webp" srcset="assets/img/head-veiled-600.webp 600w, assets/img/head-veiled-960.webp 960w" sizes="(max-width: 700px) 100vw, 60vw">
-            <img class="head-img" src="assets/img/head-veiled-960.jpg" srcset="assets/img/head-veiled-600.jpg 600w, assets/img/head-veiled-960.jpg 960w" sizes="(max-width: 700px) 100vw, 60vw" width="960" height="1056" alt="" loading="lazy" decoding="async">
-          </picture>
-          <div class="head-light" id="headLight"></div>
-          <div class="halftone"></div>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <div class="unseen-copy">
-    <p class="kicker"><span class="kn">04</span> Privacy</p>
-    <h2 id="unseen-h" class="display"><span>Some things are</span> <em>better left unseen.</em></h2>
-    <ol class="tenets">
-      <li><h3>Local processing.</h3><p>Cloak runs on the firm’s own Windows or Mac computer and makes no network connection.</p></li>
-      <li><h3>Encrypted identity storage.</h3><p>The real names and numbers are kept in an encrypted key on that computer, apart from the cloaked files.</p></li>
-      <li><h3>Human approval.</h3><p>A person at the firm reviews what Cloak found before any cloaked file is exported.</p></li>
-      <li><h3>Secondary checks.</h3><p>A separate double check reads the cloaked files again before export, and the restored draft is checked too.</p></li>
+  <div class="ex-wrap">
+    <ol class="ex" id="ex" aria-label="An example exchange with the planned connector, using the made-up letter">
+      <li class="ex-row"><span class="who">Lawyer</span><p>Draft a letter of demand for this matter.</p></li>
+      <li class="ex-row"><span class="who">Cloak</span><p><strong>24 sensitive details detected.</strong> Review before sharing.</p></li>
+      <li class="ex-row ex-claude"><span class="who">Claude</span><p>We act on behalf of <span class="t">{{PERSON_1}}</span> in respect of the outstanding sum of <span class="t">{{AMOUNT_1}}</span> due from <span class="t">{{COMPANY_1}}</span> under the warehousing agreement dated 3 March 2025...</p></li>
     </ol>
-    <div class="fine">
-      <p>Cloak cannot promise to find every detail. A person checks before anything is shared.</p>
-      <p>In pilot for Malaysian law firms.</p>
-    </div>
+    <p class="restore-row"><button class="btn btn-dark" type="button" id="restore" aria-expanded="false" aria-controls="local"><span id="restoreLabel">Restore identities</span></button></p>
+    <figure class="local" id="local" hidden aria-labelledby="local-cap">
+      <figcaption class="local-cap" id="local-cap">On your computer</figcaption>
+      <p class="local-text">We act on behalf of <b class="r">Tan Ah Kow</b> in respect of the outstanding sum of <b class="r">RM 48,500.00</b> due from <b class="r">Gudang Lima Sdn Bhd</b> under the warehousing agreement dated 3 March 2025...</p>
+      <p class="local-check">Restored from the encrypted key on this computer. Nothing was sent anywhere to do it.</p>
+    </figure>
   </div>
 </section>
 
-<!-- 05 THE FINAL SCREEN -->
+<section class="unseen" id="unseen" aria-labelledby="unseen-h">
+  <h2 id="unseen-h" class="big-h unseen-h">Some things are better left <span class="hide-word"><span>unseen.</span></span></h2>
+  <ol class="points">
+    <li><h3>Local processing.</h3><p>Cloak runs on the firm’s own Windows or Mac computer and <span class="mark">makes no network connection.</span></p></li>
+    <li><h3>Encrypted identity storage.</h3><p>The real names and numbers are kept <span class="mark">in an encrypted key on that computer</span>, apart from the cloaked files.</p></li>
+    <li><h3>Human approval.</h3><p><span class="mark">A person at the firm reviews</span> what Cloak found before any cloaked file is exported.</p></li>
+    <li><h3>Secondary checks.</h3><p>A separate check <span class="mark">reads the cloaked files again</span> before they are exported.</p></li>
+  </ol>
+  <p class="honest">Cloak cannot promise to find every detail. A person checks before anything is shared.</p>
+</section>
+
 <section class="final" id="pilot" aria-labelledby="final-h">
-  <div class="final-in">
-    <h2 id="final-h" class="final-h"><span class="fl fl-1">Your client’s name&nbsp;is</span> <em class="fl fl-2">none of AI’s business.</em></h2>
-    <p class="final-cta"><a class="btn-bracket btn-bracket-lg" href="#pilot" data-contact><span class="br" aria-hidden="true">[</span><span>Request pilot access</span><span class="br" aria-hidden="true">]</span></a></p>
-    <p class="final-mail">Or write to <a href="#pilot" data-contact data-contact-text>hello@YOUR-DOMAIN</a>. For Windows and Mac. In pilot for Malaysian law firms.</p>
-  </div>
+  <h2 id="final-h" class="final-h">Your client’s name is none of AI’s business.</h2>
+  <p class="final-cta"><a class="btn btn-light btn-xl" href="#pilot" data-contact>Request pilot access</a></p>
+  <p class="final-mail">Or write to <a href="#pilot" data-contact data-contact-text>hello@YOUR-DOMAIN</a>. For Windows and Mac. In pilot for Malaysian law firms.</p>
 </section>
 </main>
 
 <footer class="foot">
-  <p class="foot-sig">Designed to forget. <span>Built by Lawgistics.</span></p>
+  <p class="foot-sig">Designed to forget. Built by Lawgistics.</p>
   <nav class="foot-nav" aria-label="Footer"><a class="nl" href="privacy.html"><span>Privacy</span></a><a class="nl" href="terms.html"><span>Terms</span></a></nav>
   <p class="foot-legal">Not legal advice. Every name and number on this page is made up.</p>
 </footer>

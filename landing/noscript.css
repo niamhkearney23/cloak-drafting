@@ -1,6 +1,5 @@
 /* Loaded only when JavaScript is off. Every end state shows: the bar sits on her eyes with its tag,
-   the letter is readable at once, and the controls that need a script are hidden. */
-.see-sky,.sweep,.doc-side .side-btns,.doc-side .side-hint,.restore-row,.loader{display:none!important}
-.doc-zone{padding-top:6vh!important}
-.see-intro{min-height:0!important;padding-bottom:4vh!important}
-.tally-n::after{content:""}
+   the letter is readable, the restored draft is visible, and controls that need a script are hidden. */
+.loader,.sweep,.side-btns,.side-hint,.restore-row,.cursor-bar{display:none!important}
+.local[hidden]{display:block!important}
+.r{background-size:0 100%!important;color:var(--black)!important}
