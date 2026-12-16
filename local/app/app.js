@@ -35,7 +35,7 @@
   };
   const withNextStep = (text, code) => (NEXT_STEP[code] ? `${text} ${NEXT_STEP[code](text)}` : text);
 
-  const state = { info: null, folder: null, files: [], matterDir: null, matter: null, options: { dates: false, amounts: false, provisions: false }, progress: new Map(), review: null, tab: 'unsure', filter: '', busy: false, exported: null, manualSource: '', location: null, recovery: null, showAll: false, client: '', others: '', testMatter: false, clientAddress: '', clientIds: '', level: 'strict', afterOpen: null, showUndated: false, chrono: null, draft: '', docsFolder: null, restoreResult: null, check: null, checking: false, fileFilter: 'all', fileSearch: '', showAllFiles: false, matterExists: null, openTag: null, draftName: '', stage: null, reviewTotal: null };
+  const state = { info: null, folder: null, files: [], matterDir: null, matter: null, options: { dates: false, amounts: false, provisions: false, unusual: false }, progress: new Map(), review: null, tab: 'unsure', filter: '', busy: false, exported: null, manualSource: '', location: null, recovery: null, showAll: false, client: '', others: '', testMatter: false, clientAddress: '', clientIds: '', level: 'strict', afterOpen: null, showUndated: false, chrono: null, draft: '', docsFolder: null, restoreResult: null, check: null, checking: false, fileFilter: 'all', fileSearch: '', showAllFiles: false, matterExists: null, openTag: null, draftName: '', stage: null, reviewTotal: null };
 
   // The top bar names the open matter, its level and whether it holds made-up test documents.
   // "Matter settings" in the bar: drawing a screen withdraws it, and each screen that can be come back to offers it
@@ -362,6 +362,8 @@
         <label class="check"><input type="checkbox" data-opt="dates" ${o.dates ? 'checked' : ''}><span>Also hide dates</span></label>
         <label class="check"><input type="checkbox" data-opt="amounts" ${o.amounts ? 'checked' : ''}><span>Also hide amounts of money</span></label>
         <label class="check"><input type="checkbox" data-opt="provisions" ${o.provisions ? 'checked' : ''}><span>Also hide legal provisions (sections, Acts)</span></label>` : '<p class="small muted mb-0" id="keep-note">This matter is <b class="ink">Strict</b>: dates, amounts, places and titles are hidden as well as names and numbers.</p>'}
+      <div class="unusual-opt"><label class="check"><input type="checkbox" data-opt="unusual" id="opt-unusual" aria-describedby="unusual-why" ${o.unusual ? 'checked' : ''}><span>Hide anything unusual <span class="small muted">(off unless you tick it)</span></span></label>
+        <p class="small muted" id="unusual-why">Also hides every capitalised word that is not an ordinary English or Malay word or a common legal term (a nickname such as "Ucop", a place, a code name), and every number, date, web address and email. It hides far more than it needs to, so the AI gets less to work with and the review takes longer: every hidden word is listed for you to check.</p></div>
       <details class="more" id="more-people"><summary>More</summary><label class="check"><input type="checkbox" id="test-matter" ${state.testMatter ? 'checked' : ''}><span>This matter holds made-up test documents only <span class="small muted">(the export report records it)</span></span></label></details>
       </div>
       ${actionBar('', '<button class="btn" id="back" type="button">Back</button><button class="btn" id="skip-people" type="button">Skip</button><button class="btn primary" id="start" type="button">Start cloaking</button>')}
@@ -433,6 +435,7 @@
         const r = await call('openMatter', { dir: state.matterDir, ...args });
         state.matter = { name: r.name };
         state.level = r.level || 'strict';
+        state.options.unusual = !!r.unusual;
         if (r.setup) { state.client = r.setup.client || ''; state.others = r.setup.others || ''; state.clientAddress = r.setup.address || ''; state.clientIds = r.setup.ids || ''; }
         state.testMatter = !!r.testMatter;
         const next = state.afterOpen || setup;
@@ -1551,6 +1554,7 @@
       <table><tbody>
         <tr><td>Standard</td><td>Hides people, companies, NRIC and passport numbers, addresses, phone numbers, email addresses, bank accounts, case numbers, land titles and vehicle plates. Dates, amounts and legal provisions are kept unless you tick them.</td></tr>
         <tr><td>Strict (the default)</td><td>Hides all of that, and also blurs facts that could tie the text to a real dispute: dates, amounts of money, reference numbers (contract, invoice, cheque, policy, claim), towns and places, project names, job titles that point to one person, and court and judge names.</td></tr>
+        <tr><td>Hide anything unusual (off unless ticked)</td><td>Either level, plus every capitalised word that is not an ordinary English or Malay word or a common legal term, and every number, date, web address and email. It catches a nickname or code name with nothing around it, but hides far more than needed and makes the review longer. Ticked on the "Who is in this matter?" screen.</td></tr>
       </tbody></table>
       <p class="small">Even Strict cannot hide the shape of a dispute: who sued whom, for what, and in what order. Someone who knows the case may still recognise it. Strict lowers that chance; it does not remove it.</p>
       </details>

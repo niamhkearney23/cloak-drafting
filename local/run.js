@@ -223,6 +223,8 @@ export async function cloakFolder({ folder = null, files: chosen = null, outDir,
   // Facts (dates, amounts, references) are numbered once the whole folder has been read.
   matter.facts.finalize();
   matter.facts.syncInto(matter.cloak);
+  // "Hide anything unusual" (off unless switched on): last, once everything else is known.
+  const unusualAdded = matter.hideUnusual(files.map((f) => (f.parts.length ? whole(f) : nameText(f))));
   lap('merging_variants', tReg);
   const tApply = Date.now();
 
@@ -254,7 +256,7 @@ export async function cloakFolder({ folder = null, files: chosen = null, outDir,
     await appendFile(logFile, `${JSON.stringify({ t: report.when, when: report.when_text, cloak_version: VERSION, by: user, action: 'cloak-folder', folder: folder ? sha256(folder).slice(0, 16) : null, individual_files: extra.length || undefined, ...report.totals, seconds })}\n`, 'utf8');
   }
 
-  return { matter, files, report, seconds, timing, outDir, total, cached: onDisk.filter((f) => f.fromCache).length, firmAdded };
+  return { matter, files, report, seconds, timing, outDir, total, cached: onDisk.filter((f) => f.fromCache).length, firmAdded, unusualAdded };
 }
 
 export const nameText = (f) => f.rel.replace(/\.[A-Za-z0-9]{1,5}(?=\/|$)/g, '').replace(/[_/\\]+/g, ' ');

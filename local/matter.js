@@ -231,7 +231,7 @@ class Session {
     this.applyExactHides();
     await this.save();
     // Only how many: the firm word list is never written to a log.
-    await this.log('cloak-folder', { ...run.report.totals, seconds: run.seconds, firm_words: rest.firmWords?.length ? { in_list: rest.firmWords.length, added: run.firmAdded } : undefined });
+    await this.log('cloak-folder', { ...run.report.totals, seconds: run.seconds, firm_words: rest.firmWords?.length ? { in_list: rest.firmWords.length, added: run.firmAdded } : undefined, hidden_as_unusual: this.matter.options.unusual ? run.unusualAdded : undefined });
     return run;
   }
 
@@ -293,6 +293,7 @@ class Session {
     if (this.chronology) {
       const text = this.chronology.document({ forExport: true });
       this.matter.register(this.matter.learn(text, { count: false }));
+      this.matter.hideUnusual([text]);
     }
     this.matter.facts.finalize();
     this.matter.facts.syncInto(this.matter.cloak);

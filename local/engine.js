@@ -14,6 +14,7 @@
 //   {{PERSON_1.ALT2}} another spelling of the full name
 
 import { Facts } from './facts.js';
+import { findUnusual } from './unusual.js';
 import { createRequire } from 'node:module';
 import { CHINESE_SURNAMES, AMBIGUOUS, NAME_WORDS, GENERIC_PARTS, GENERIC_TITLES, HONOURS, NOT_NAMES, KIN_TITLES, BIRTH_ORDER, ORDINARY, AFTER_NAME, DETERMINERS, LABEL_WORDS, ROLE_NOUNS, PERSON_HEADERS } from './names.js';
 
@@ -839,6 +840,8 @@ export { Cloak, TOKEN_RE, norm, isStop };
 
 // How a value from the firm word list is marked in the key (shown on the review screen).
 export const FIRM_KIND = 'firm word list';
+// How a value hidden by "Hide anything unusual" is marked in the key.
+export const UNUSUAL_KIND = 'hidden as unusual';
 
 export class Matter {
   constructor({ options = {}, key = null } = {}) {
@@ -969,6 +972,40 @@ export class Matter {
       if (!found.some((f) => w === low || f !== f.toLowerCase())) continue;
       const token = this.cloak.register(this.cloak.nextToken('TERM'), w);
       this.kinds.set(token.split('.')[0], FIRM_KIND);
+      added++;
+    }
+    if (added) this.resetIndexes();
+    return added;
+  }
+
+  /**
+   * "Hide anything unusual" (options.unusual, off unless switched on): after
+   * everything else is known, each text is cloaked with the key as it stands
+   * and what is left is looked at again. Every capitalised or ALL-CAPS word
+   * that is not an ordinary English or Malay word, legal term or title, every
+   * number, web address and email is hidden as well (unusual.js). Values a
+   * reviewer said are not confidential, words marked as fine, and numbers that
+   * also sit in a legal provision kept readable ("section 12") are left.
+   * Returns how many values were added.
+   */
+  hideUnusual(texts = []) {
+    if (!this.options.unusual) return 0;
+    const skip = new Set([...this.keep, ...this.safeWords].map((w) => w.toLowerCase()));
+    const inKept = new Set();
+    const found = new Map();
+    for (const text of texts) {
+      let out = this.apply(String(text || ''));
+      for (const value of this.keep) out = out.replace(new RegExp(`(?<![\\p{L}\\p{N}_])${escapeRe(value).replace(/\s+/g, '\\s+')}(?![\\p{L}\\p{N}_])`, 'giu'), ' ');
+      // What stays readable on purpose (legal provisions, and dates and amounts where they are kept) is not looked at.
+      for (const k of KEEP) out = out.replace(k.re, (m) => { for (const n of m.match(/\d[\d,.]*/g) || []) inKept.add(n); return ' '; });
+      for (const u of findUnusual(out.replace(TOKEN_RE, ' '))) if (!found.has(u.value.toLowerCase())) found.set(u.value.toLowerCase(), u);
+    }
+    let added = 0;
+    for (const [low, u] of found) {
+      if (skip.has(low) || this.cloak.byValue.has(low) || (u.kind === 'NUMBER' && inKept.has(u.value))) continue;
+      const token = u.kind === 'WORD' ? this.cloak.register(this.cloak.nextToken('WORD'), u.value) : this.addId(u.kind, u.value);
+      const base = token.split('.')[0];
+      if (!this.kinds.has(base)) this.kinds.set(base, UNUSUAL_KIND);
       added++;
     }
     if (added) this.resetIndexes();
@@ -1258,7 +1295,8 @@ export class Matter {
     }
     for (const k of KEEP) {
       out = out.replace(k.re, (m) => {
-        if (this.options[k.option]) return `{{${this.addId(k.type, m)}}}`;
+        // "Hide anything unusual" hides every date and amount in a Standard matter too (in Strict the facts layer does).
+        if (this.options[k.option] || (this.options.unusual && this.options.level !== 'strict' && k.type !== 'PROVISION')) return `{{${this.addId(k.type, m)}}}`;
         kept.push(m);
         return SENTINEL(kept.length - 1);
       });

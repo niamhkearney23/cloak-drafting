@@ -1065,6 +1065,10 @@ progress.thin { height: 4px; }
 .cg-add label { font-weight: 620; font-size: var(--fs-small); color: var(--ink); white-space: nowrap; }
 .cg-add input { flex: 1; min-width: 180px; }
 
+/* "Hide anything unusual" on the setup screen */
+.unusual-opt { margin-top: var(--sp-3); }
+.unusual-opt p { margin: 2px 0 0 30px; max-width: 70ch; }
+
 /* Firm word list */
 .firm-add { display: flex; flex-wrap: wrap; gap: var(--sp-2); align-items: center; margin: var(--sp-2) 0; }
 .firm-add input { flex: 1; min-width: 200px; }

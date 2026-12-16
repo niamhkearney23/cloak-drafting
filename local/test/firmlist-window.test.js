@@ -70,6 +70,9 @@ test('the window: add, import and remove firm words, then a cloak run hides them
     await page.waitForSelector('#recovery-code');
     await page.check('#wrote');
     await page.click('#continue');
+    // "Hide anything unusual" is next to the level, off unless ticked, and says what it costs.
+    assert.equal(await page.isChecked('#opt-unusual'), false);
+    assert.match(await page.textContent('#unusual-why'), /review takes longer/);
     await page.click('#more-people summary');
     await page.check('#test-matter');
     await page.click('#start');

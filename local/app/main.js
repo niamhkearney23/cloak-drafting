@@ -184,7 +184,7 @@ const api = {
       throw err;
     }
     if (rememberIt && password) await remember(dir, password);
-    return { name: matter.name, openedWith: matter.openedWith, level: matter.matter.options.level, setup: matter.matter.setup, testMatter: matter.testMatter };
+    return { name: matter.name, openedWith: matter.openedWith, level: matter.matter.options.level, unusual: !!matter.matter.options.unusual, setup: matter.matter.setup, testMatter: matter.testMatter };
   },
 
   forgetPassword: async ({ dir }) => { await remember(dir, null); return {}; },

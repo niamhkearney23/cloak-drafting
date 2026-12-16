@@ -69,6 +69,7 @@ export const HIDDEN_GROUPS = [
   { id: 'companies', label: 'Companies', add: 'COMPANY', hint: 'a company' },
   { id: 'numbers', label: 'Bank, case and other numbers', add: 'NUMBER', hint: 'a bank or case number' },
   { id: 'other', label: 'Other', add: 'OTHER', hint: 'a word to hide' },
+  { id: 'unusual', label: 'Unusual words and web addresses', add: 'OTHER', hint: 'a word to hide' },
   { id: 'firm', label: 'From the firm word list', add: 'OTHER', hint: 'a word to hide' },
 ];
 const GROUP_OF_TYPE = {
@@ -78,7 +79,9 @@ const GROUP_OF_TYPE = {
   PHONE: 'contacts', EMAIL: 'contacts',
   ACCOUNT: 'numbers', CARD: 'numbers', IBAN: 'numbers', CASE: 'numbers', CASE_NO: 'numbers', LAND: 'numbers', VEHICLE: 'numbers', COMPANY_NO: 'numbers', UEN: 'numbers', TAX_NO: 'numbers', NUMBER: 'numbers',
 };
-const groupOf = (t) => (t.how === FIRM_KIND ? 'firm' : GROUP_OF_TYPE[t.type] || 'other');
+// Words and web addresses found only by "Hide anything unusual" are a group of their own, to read quickly for over-hiding;
+// numbers and emails it found go with the other numbers and emails.
+const groupOf = (t) => (t.how === FIRM_KIND ? 'firm' : t.type === 'WORD' || t.type === 'URL' ? 'unusual' : GROUP_OF_TYPE[t.type] || 'other');
 
 /**
  * The groups of the "Confirm what is hidden" step, from the review screen's
