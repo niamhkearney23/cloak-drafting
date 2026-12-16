@@ -1,40 +1,42 @@
-# Cloak landing page: "The Art of Disappearing"
+# Cloak landing page
 
-A static site: plain HTML, CSS and three small JS files. No build step, no framework, no third-party requests. Fonts are bundled in `assets/fonts/`, each with its OFL licence.
+A static site: plain HTML, CSS and two small JS files. No build step, no framework, no third-party requests. Fonts are bundled in `assets/fonts/`, each with its OFL licence.
 
-**The idea:** the whole site is an experience of being redacted. The black redaction bar is the signature mark. Racing green, antique ivory, a little champagne gold, classical marble with modern interventions, film grain and a fine halftone.
+**The look:** flat forest green (#0E2A1C), black (#0A0A0A), off-white (#F2F2EE) and one electric lime (#D4FF3A) used only for cursor states, the active redaction, the opened sliver of the hero bar and the focus ring. Familjen Grotesk (bold, tight) for all type, IBM Plex Mono for tags. The black redaction bar is the signature.
 
-1. **The opening.** Lady Justice in marble on racing green, eyes open. A black bar slides across her eyes as "Justice is blind. / Your AI should be too." rises, then the bar types `{{PERSON_1}}`. The statue follows the cursor; the bar is inside the same box as the image, positioned in percentages of it, so it stays on her eyes at every size and tilt.
-2. **The letter.** On scroll the statue, drawn in thousands of characters from a made-up letter of demand, comes apart and each character flies to its place in the letter (one canvas, `dissolve.js`). "Now you see it. / Now you don't." Visitors drag a black bar down the letter (or press "Redact all", tap a detail, or use the arrow keys on the focused bar); each detail becomes a black bar with its tag. "Reset" puts them back. The letter has exactly 24 details; the counter and the chat in section 3 both say 24.
-3. **The planned connector (labelled "Planned connector / Coming soon").** An illustrated exchange: Lawyer, Cloak ("24 sensitive details detected. Review before sharing."), Claude's tagged draft, then "[ Restore identities ]" fills the real details into a separate preview labelled "On your computer". Claude is named in plain text only; no Anthropic logo.
-4. **Privacy.** A marble head that turns as you scroll (a perspective rotation of a flat image with a moving light), crossfading to the blindfolded version, with redacted paper slips drifting at different depths. Four plain lines, then the honest small print.
-5. **The close.** Black, ivory type: "Your client's name is / none of AI's business." and "[ Request pilot access ]".
+1. **The opening.** "Justice is blind. / AI should be too." set huge on the left; a grainy close-up of a marble face in a hard-edged block on the right, bleeding off the edge. A black bar, tilted to her eye line, covers her eyes and runs off both edges of the screen, carrying `{{PERSON_1}}`. Where the cursor (or a finger) touches the bar it opens a sliver with lime edges and closes again. The bar sits in the photo's own coordinate box (eye line measured in the crop: `--eye-x`, `--eye-y`, `--eye-band`, `--eye-tilt` in `styles.css`), so it stays on her eyes at every size.
+2. **The letter.** "Redact a letter of demand." Drag the black bar down a made-up letter (or press "Redact all", tap a detail, or use the arrow keys on the focused bar). Each detail flashes lime, then becomes a black tag. "Reset" puts them back. Exactly 24 details; the counter and the Cloak message in section 3 both say 24.
+3. **With Claude, labelled "Planned".** Three lines: Lawyer, Cloak ("24 sensitive details detected. Review before sharing."), Claude's tagged draft. "Restore identities" opens the local version with the real details. Claude is named in plain text only; no Anthropic logo.
+4. **Privacy.** "Some things are better left unseen." with a bar behind "unseen.", then the four points, each with its key phrase on a black bar, and "Cloak cannot promise to find every detail. A person checks before anything is shared."
+5. **The close.** Black: "Your client's name is none of AI's business." and "Request pilot access".
 
 ```
-index.html     the page                      404.html      "This page has been redacted." (absolute paths)
-styles.css     all styling                   privacy.html  terms.html   DRAFT, for review by an advocate
+index.html     the page                     404.html      "This page has been redacted." (absolute paths)
+styles.css     all styling                  privacy.html  terms.html   DRAFT, for review by an advocate
 boot.js        runs first: js class, reduced motion, loading screen once per session
-main.js        contact email, header, hero, cursor, redaction demo, chat, head, closing
-dissolve.js    the canvas statue-to-letter dissolve
+main.js        contact email, header, opening, bar sliver, cursor, letter demo, restore, reveals
 noscript.css   loaded only without JavaScript: every end state, no controls that need a script
 _headers       security headers + CSP, for Netlify and Cloudflare Pages
-assets/img/    hero-*.{avif,webp,jpg} (960/1440/1920), head-open-*, head-veiled-* (600/960), hero-map.png
-assets/fonts/  Cormorant Garamond (variable, roman + italic), Instrument Sans, IBM Plex Mono
-preview/       screenshots from the last visual check
+assets/img/    face-{800,1300,1900}.{avif,webp,jpg} (home), face-alt-{800,1400}.* (404 only)
+assets/        logo.svg (the CL[bar]AK wordmark, dark), favicon.svg, og-image.jpg
+assets/fonts/  Familjen Grotesk (variable 400 to 700), IBM Plex Mono 400 and 500
+preview/       screenshots from the last visual check, and wordmark-variants.jpg
 ```
 
-Images: the source PNGs (1280x720) were toned onto the page greens (shadows fall into green) and exported as AVIF, WebP and JPEG; the blindfolded head was cut out of its grey background first. `hero-map.png` is a 320x180 brightness map the dissolve samples. The source PNGs are not part of the site and are not committed.
+**Images:** made from `face-closeup.png` (crop x 140 to 960 of 1280) and `face-closeup-alt.png` (crop x 150 to 900): contrast raised, shadows toned into the green, fresh film grain added at each output size. The source PNGs are not used by the site and are not committed; leave them out of an upload.
+
+**Wordmark:** the word CLOAK in Familjen Grotesk Bold outlines, with the O replaced by a solid black bar. Three variants are in `preview/wordmark-variants.jpg`; A was chosen because it stays readable, works on green and on white, and the bar redacts a letter of the name itself. On hover the bar stretches over the whole word, then returns. The favicon is the C and the bar, black on off-white, which still reads at 16px.
 
 ## Things the owner must fill in
 
-1. **Contact email: ONE constant.** In `main.js`, set `CONTACT_EMAIL` at the top (now `hello@YOUR-DOMAIN`). Every "Request pilot access" link and the address shown on the closing screen are filled from it. Without JavaScript the links jump to the closing screen.
+1. **Contact email: ONE constant.** In `main.js`, set `CONTACT_EMAIL` at the top (now `hello@YOUR-DOMAIN`). Every "Request pilot access" link and the address on the closing screen are filled from it. Without JavaScript the links jump to the closing screen.
 2. **Domain in the share image tag.** In `index.html`, replace `https://YOUR-DOMAIN/assets/og-image.jpg` in the `og:image` meta tag.
 3. **Privacy and terms** are DRAFT, flagged "Draft, for review by an advocate". Have an advocate review and complete them (including governing law), then remove the flag and the note.
-4. **The connector for Claude is planned, not built.** Keep the "Planned connector / Coming soon" label until it ships. The terms page says the same.
+4. **The connector for Claude is planned, not built.** Keep the "Planned" label until it ships. The terms page says the same.
 
 ## Keeping it true
 
-No price, no detection percentage, never "compliant", "certified" or "guaranteed", nothing saying Cloak satisfies the Bar's guidance or the PDPA. Only made-up names (Tan Ah Kow, Nurul Huda binti Rahmat, Gudang Lima Sdn Bhd, the firm Contoh, Rekaan & Rakan); the NRIC 690230 is deliberately impossible (30 February). If you change the letter, keep the number of `.pii` spans equal to the 24 in the counter, the slider text and the Cloak message (with its breakdown: 5 people, 4 company names, 3 amounts, 3 addresses, 2 NRIC numbers, 7 other). Before publishing, run this and fix any hit that is not a negation, and check there are no em dashes:
+No price, no detection percentage, never "compliant", "certified" or "guaranteed", nothing saying Cloak satisfies the Bar's guidance or the PDPA. Only made-up names (Tan Ah Kow, Nurul Huda binti Rahmat, Gudang Lima Sdn Bhd, the firm Contoh, Rekaan & Rakan); the NRIC 690230 is deliberately impossible (30 February). If you change the letter, keep the number of `.pii` spans equal to the 24 in the counter, the slider text and the Cloak message. Before publishing, run this and fix any hit that is not a negation, and check there are no em dashes:
 
 ```
 grep -rniE "99 ?%|guarantee|certified|compliant|seamless|everything you need" landing/*.html landing/*.js
@@ -42,11 +44,12 @@ grep -rniE "99 ?%|guarantee|certified|compliant|seamless|everything you need" la
 
 ## Engineering notes
 
-- **CSP** (`_headers`): `default-src 'self'`, no inline scripts or styles. Dynamic values are set with `element.style.setProperty` (CSSOM), which the CSP allows; never add `style="..."` or `<script>` blocks. The grain and paper textures are SVG `data:` images in `styles.css` (`img-src 'self' data:`).
-- **Motion** runs on `requestAnimationFrame` only while its section is on screen, and stops when it settles. The dissolve is one canvas, devicePixelRatio aware (capped at 2), with about 5,200 statue cells on wide screens, 3,000 on tablets, 1,700 on phones, and 30% fewer on machines with 4 cores or fewer.
-- **Reduced motion:** no animation; the bar is on her eyes with its tag, the statue is a still drawing in characters, the letter is readable at once, the chat is complete (restore still works), the head is still.
-- **Accessibility:** real headings and text throughout; the canvas, statue and slips are `aria-hidden` with a text equivalent; the redaction bar is a keyboard slider (arrows, Page Up/Down, Home/End) with a spoken count; the restore button has `aria-pressed` and a polite live result. Contrast meets AA.
-- **The loading screen** ("Protecting identities...") shows only on the first visit in a browser session, only until the statue is decoded, and for at most about 1.5s (a CSS fallback hides it at 1.8s even if the script fails).
+- **CSP** (`_headers`): `default-src 'self'`, no inline scripts or styles. Runtime values are set with `element.style.setProperty` (CSSOM), which the CSP allows; never add `style="..."` or `<script>` blocks.
+- **Motion** is CSS transitions plus one small requestAnimationFrame loop for the bar sliver, which stops when it settles. The bar's slide-in uses a registered custom property (`@property --in`); browsers without it show the bar in place.
+- **Reduced motion:** no animation anywhere; the bar is on her eyes with its tag, every section shows its end state, and the demo and restore still work.
+- **Accessibility:** real headings and text; the photo and bar are `aria-hidden` with a text description; the letter's bar is a keyboard slider (arrows, Page Up/Down, Home/End) with a spoken count; the restore button has `aria-expanded`. Contrast (WCAG): off-white on green 13.7:1, lime on green 13.3:1, secondary text on green 8.0:1, secondary text on off-white 8.5:1. Hover effects apply only on devices that hover.
+- **Loading screen** ("Protecting identities", a bar sweeps over it) shows only on the first visit in a browser session, only until the photo is decoded, and for at most about 1.5s (a CSS fallback hides it at 2s even if the script fails).
+- **Weight:** about 50 KB of fonts, 33 to 87 KB for the hero photo in AVIF depending on screen size, about 36 KB of CSS and JS.
 
 ## Publish
 
@@ -54,4 +57,4 @@ The folder to publish is `landing/` itself. **Netlify:** drag the folder onto ap
 
 ## Visual check
 
-`preview/` holds the last screenshots: 1440x900 (desktop), 820x1180 (tablet) and 390x844 (phone) of every section and the key states (loading screen, eyes open, bar across, tag typed, statue in characters, mid-dissolve, the letter, dragged redaction, all redacted, chat before and after restore, the turning head, the closing screen, 404, privacy, terms), plus reduced motion. Taken with Playwright against a local server sending the real `_headers` CSP: no console errors, no CSP violations, no other-origin requests, no horizontal scroll.
+`preview/` holds key states at 1440x900, 820x1180 and 390x844 (loading, opening, the bar opened by cursor and by tap, the letter dragged and fully redacted, Claude before and after restore, privacy, the close, 404, reduced motion) plus the wordmark sheet. Taken with Playwright against a local server sending the real `_headers`: no console errors, no CSP violations, no other-origin requests, no horizontal scroll; also checked at 2560x1440 and 1280x720.

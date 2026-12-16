@@ -132,14 +132,13 @@
         s.tx = u;
         s.tw = clamp(band * 0.85, 56, 150);
         clearTimeout(idleTimer);
-        idleTimer = setTimeout(close, e.pointerType === "touch" ? 500 : 1100);
+        idleTimer = setTimeout(close, e.pointerType === "mouse" ? 1100 : 1000);
       } else s.tw = 0;
       kick();
     };
     hero.addEventListener("pointermove", track, { passive: true });
     hero.addEventListener("pointerdown", track, { passive: true });
-    hero.addEventListener("pointerleave", close);
-    hero.addEventListener("pointerup", function (e) { if (e.pointerType !== "mouse") setTimeout(close, 400); });
+    hero.addEventListener("pointerleave", function (e) { if (e.pointerType === "mouse") close(); });
   }
 
   /* ---------- the cursor becomes a small redaction bar over sensitive text ---------- */
