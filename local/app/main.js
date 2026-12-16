@@ -204,6 +204,8 @@ const api = {
   action: async (action) => needMatter().reviewAction(action),
   approve: async ({ number, confirmation }) => needMatter().approveFile(number, { confirmation }),
   complete: async () => needMatter().completeReview(),
+  // "Confirm what is hidden": tick or untick one group.
+  confirmHidden: async ({ group, confirmed }) => needMatter().confirmHidden(String(group || ''), confirmed !== false),
   fileText: async ({ number }) => {
     const f = needMatter().run?.files.find((x) => x.index === number);
     if (!f) throw new Error(NOT_IN_RUN);

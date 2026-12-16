@@ -35,7 +35,7 @@
   };
   const withNextStep = (text, code) => (NEXT_STEP[code] ? `${text} ${NEXT_STEP[code](text)}` : text);
 
-  const state = { info: null, folder: null, files: [], matterDir: null, matter: null, options: { dates: false, amounts: false, provisions: false }, progress: new Map(), review: null, tab: 'unsure', filter: '', busy: false, exported: null, manualSource: '', location: null, recovery: null, showAll: false, client: '', others: '', testMatter: false, level: 'strict', afterOpen: null, showUndated: false, chrono: null, draft: '', docsFolder: null, restoreResult: null, check: null, checking: false, fileFilter: 'all', fileSearch: '', showAllFiles: false, matterExists: null, openTag: null, draftName: '', stage: null, reviewTotal: null };
+  const state = { info: null, folder: null, files: [], matterDir: null, matter: null, options: { dates: false, amounts: false, provisions: false }, progress: new Map(), review: null, tab: 'unsure', filter: '', busy: false, exported: null, manualSource: '', location: null, recovery: null, showAll: false, client: '', others: '', testMatter: false, clientAddress: '', clientIds: '', level: 'strict', afterOpen: null, showUndated: false, chrono: null, draft: '', docsFolder: null, restoreResult: null, check: null, checking: false, fileFilter: 'all', fileSearch: '', showAllFiles: false, matterExists: null, openTag: null, draftName: '', stage: null, reviewTotal: null };
 
   // The top bar names the open matter, its level and whether it holds made-up test documents.
   // "Matter settings" in the bar: drawing a screen withdraws it, and each screen that can be come back to offers it
@@ -347,13 +347,15 @@
     const o = state.options;
     show(`<div class="wide has-finish">
       <div class="stage-body">
-      ${setupHead('Who is in this matter?', 4, 'Next, Cloak reads your files.', 'Name the client and the other parties so they are hidden everywhere. You can skip this.', 'Every way a name is written, separated by ; goes in the first box, so each form is hidden in the text and in file names. Put one other party per line, with forms separated by ;. Start a line with person: or company: if Cloak should be told which. Cloak also looks for names by itself, but naming them is the surest way.')}
+      ${setupHead('Who is in this matter?', 4, 'Next, Cloak reads your files.', 'Name the client and the other parties so they are hidden everywhere. You can skip this.', 'Every way a name is written, separated by ; goes in the first box, so each form is hidden in the text and in file names. Put one other party per line, with forms separated by ;. Start a line with person: or company: if Cloak should be told which. The client\'s address and IC or passport number are optional: each way they are written, separated by ;, is hidden from the start. Cloak also looks for names and numbers by itself, but naming them is the surest way.')}
       ${screenNote('setup')}
       ${error ? message(error) : ''}
       ${crumbs()}
       <div class="grid-2">
         <div class="field"><label for="client-name">Who is the client?</label><textarea id="client-name" rows="2" autocomplete="off">${esc(state.client)}</textarea><span class="small hint">Every way it is written, separated by ;</span></div>
         <div class="field"><label for="other-parties">Who are the other parties?</label><textarea id="other-parties" rows="3" autocomplete="off">${esc(state.others)}</textarea><span class="small hint">One per line. Start with person: or company: if needed.</span></div>
+        <div class="field"><label for="client-address">Client's address <span class="muted small">(optional)</span></label><textarea id="client-address" rows="2" autocomplete="off">${esc(state.clientAddress)}</textarea><span class="small hint">Every way it is written, separated by ;</span></div>
+        <div class="field"><label for="client-ids">Client's IC / passport number <span class="muted small">(optional)</span></label><input type="text" id="client-ids" autocomplete="off" value="${esc(state.clientIds)}"><span class="small hint">Every way it is written, separated by ;</span></div>
       </div>
       ${state.level === 'standard' ? `<p class="small muted" id="keep-note">This matter is <b class="ink">Standard</b>. Dates, amounts and legal provisions are kept unless you tick them:</p>
         <label class="check"><input type="checkbox" data-opt="dates" ${o.dates ? 'checked' : ''}><span>Also hide dates</span></label>
@@ -365,10 +367,12 @@
     </div>`);
     on('#client-name', 'input', (e) => { state.client = e.target.value; });
     on('#other-parties', 'input', (e) => { state.others = e.target.value; });
+    on('#client-address', 'input', (e) => { state.clientAddress = e.target.value; });
+    on('#client-ids', 'input', (e) => { state.clientIds = e.target.value; });
     on('#test-matter', 'change', (e) => { state.testMatter = e.target.checked; setBar(); });
     on('#back', 'click', () => setupStage('matter'));
     on('[data-opt]', 'change', (e) => { o[e.target.dataset.opt] = e.target.checked; });
-    on('#skip-people', 'click', () => { state.client = ''; state.others = ''; runCloak(); });
+    on('#skip-people', 'click', () => { state.client = ''; state.others = ''; state.clientAddress = ''; state.clientIds = ''; runCloak(); });
     on('#start', 'click', () => runCloak());
     offerSettings(() => setup());
   }
@@ -428,7 +432,7 @@
         const r = await call('openMatter', { dir: state.matterDir, ...args });
         state.matter = { name: r.name };
         state.level = r.level || 'strict';
-        if (r.setup) { state.client = r.setup.client || ''; state.others = r.setup.others || ''; }
+        if (r.setup) { state.client = r.setup.client || ''; state.others = r.setup.others || ''; state.clientAddress = r.setup.address || ''; state.clientIds = r.setup.ids || ''; }
         state.testMatter = !!r.testMatter;
         const next = state.afterOpen || setup;
         // Opened with the recovery code: offer to set a new password before anything else.
@@ -508,7 +512,7 @@
     </div>`);
     drawProgress();
     try {
-      const r = await call('cloak', { folder: state.folder, files: state.files, options: state.options, manualSource: state.manualSource, setup: { client: state.client, others: state.others, testMatter: state.testMatter } });
+      const r = await call('cloak', { folder: state.folder, files: state.files, options: state.options, manualSource: state.manualSource, setup: { client: state.client, others: state.others, address: state.clientAddress, ids: state.clientIds, testMatter: state.testMatter } });
       state.review = r.review;
       state.reviewTotal = null;
       state.seconds = r.seconds;
@@ -549,6 +553,8 @@
     const c = d.doubleCheck || { ran: false };
     const passed = !!(d.complete && c.ran && c.passed);
     const toDecide = d.unsure.length + joined;
+    // Groups of "Confirm what is hidden" still to tick. Export waits for them.
+    const toConfirm = d.confirm?.toConfirm || 0;
     // The one thing to do now, and which tab it is on.
     const now = !d.complete
       ? (d.unsure.length ? { text: `decide the ${plural(d.unsure.length, 'word', 'words')} Cloak is not sure about`, tab: 'unsure' }
@@ -557,6 +563,7 @@
       : state.exported ? { text: 'nothing more to do. Your cloaked copies are ready', tab: null, done: true }
       : !c.ran ? { text: 'run the double check', tab: 'check' }
       : !c.passed ? { text: `decide the ${plural(c.counts.undecided, 'finding', 'findings')} the double check found`, tab: 'check' }
+      : toConfirm ? { text: `confirm what is hidden: tick ${plural(toConfirm, 'group', 'groups')}`, tab: 'confirm' }
       : { text: 'export the cloaked copies', tab: null };
     const tab = (id, label, n, todo, short) => {
       const cls = `${todo && typeof n === 'number' ? (n ? 'todo' : 'done') : ''}${id === now.tab ? ' next' : ''}`;
@@ -564,7 +571,7 @@
     };
     const willExport = d.files.filter((f) => f.willExport).length;
     const blocked = d.files.filter((f) => !f.willExport && f.status !== 'container').length;
-    const [at, count] = !d.complete ? [3, toDecide ? `${toDecide} to decide` : ''] : state.exported ? [6, ''] : passed ? [5, ''] : [4, c.ran && c.counts.undecided ? `${c.counts.undecided} to decide` : ''];
+    const [at, count] = !d.complete ? [3, toDecide ? `${toDecide} to decide` : ''] : state.exported ? [6, ''] : passed ? [5, toConfirm ? `${toConfirm} to confirm` : ''] : [4, c.ran && c.counts.undecided ? `${c.counts.undecided} to decide` : ''];
     if (state.reviewTotal == null || toDecide > state.reviewTotal) state.reviewTotal = toDecide;
     const needCheck = d.files.filter((f) => f.status === 'manual' && !f.checkedBy).length;
     const meta = [`${icon('file')}${plural(d.files.length, 'file', 'files')} read in ${state.seconds.toFixed(1)} seconds`];
@@ -573,7 +580,7 @@
     const REVIEW_HEAD = {
       3: ['Check the result', stepLine(3, 'Review', 'After this: the double check.')],
       4: [c.ran ? 'Decide the findings' : 'Run the double check', stepLine(4, 'Double check', 'After this: export.')],
-      5: ['Export the cloaked copies', stepLine(5, 'Export', 'After this: use your AI, then Restore a draft.')],
+      5: [toConfirm ? 'Confirm what is hidden' : 'Export the cloaked copies', stepLine(5, 'Export', 'After this: use your AI, then Restore a draft.')],
       6: ['Your cloaked copies are ready', '<p class="where"><b>All 5 steps are done.</b> <span class="then">Next: use the cloaked copies with your AI, then Restore a draft.</span></p>'],
     }[at];
     const nowLine = `<b>${now.done ? 'Done' : 'Now'}:</b> ${esc(now.text)}.${now.tab && now.tab !== state.tab ? ` <button class="link" type="button" data-blocker-tab="${now.tab}">Open it</button>` : ''}${needCheck && !now.done ? ` <span class="nowsub">${plural(needCheck, 'file needs', 'files need')} a manual check (<button class="link" type="button" data-blocker-tab="files">see</button>); unchecked files are held back.</span>` : ''}`;
@@ -592,7 +599,7 @@
         <div class="addfile"><button class="btn small" id="add-document" type="button">${icon('file', 'md')}Add a document</button><span class="small hint">Add one or more files to this matter. What you have decided stays.</span></div>
       </div>
       <div class="tabs" role="tablist">
-        ${tab('unsure', 'Not sure', d.unsure.length, true)}${tab('joined', 'Joined names', joined, true)}${tab('terms', 'Everything replaced', d.terms.length, false, 'Replaced')}${d.facts?.length ? tab('facts', 'Hidden facts', d.facts.length, false, 'Facts') : ''}${tab('chrono', 'Chronology', state.chrono ? state.chrono.dated : '')}${tab('files', 'Files', d.files.length)}${tab('check', 'Double check', d.doubleCheck?.ran ? d.doubleCheck.counts.undecided : '', true)}
+        ${tab('unsure', 'Not sure', d.unsure.length, true)}${tab('joined', 'Joined names', joined, true)}${tab('terms', 'Everything replaced', d.terms.length, false, 'Replaced')}${d.facts?.length ? tab('facts', 'Hidden facts', d.facts.length, false, 'Facts') : ''}${tab('chrono', 'Chronology', state.chrono ? state.chrono.dated : '')}${tab('files', 'Files', d.files.length)}${tab('check', 'Double check', d.doubleCheck?.ran ? d.doubleCheck.counts.undecided : '', true)}${tab('confirm', 'Confirm hidden', toConfirm, true, 'Confirm')}
       </div>
       <div id="panel"></div>
       ${state.exported ? `<div class="msg ok" id="exported" role="status">${plural(state.exported.written.length, 'cloaked copy', 'cloaked copies')} written to <b>${esc(state.exported.outDir)}</b>.${state.exported.heldBack ? ` ${plural(state.exported.heldBack, 'file was', 'files were')} held back.` : ''} ${esc(state.exported.doubleCheck?.statement || '')}${state.exported.connector?.id ? ` <span id="exported-claude">Claude Desktop, if connected, sees this export as <b class="mono">${esc(state.exported.connector.id)}</b>.</span>` : ''}</div>` : ''}
@@ -631,6 +638,11 @@
           state.review = await call('review').catch(() => state.review);
           state.tab = 'check';
         }
+        if (err.code === 'CONFIRM_HIDDEN') {
+          state.check = await call('doubleCheckView').catch(() => null);
+          state.review = await call('review').catch(() => state.review);
+          state.tab = 'confirm';
+        }
         review(err.message);
       }
     };
@@ -638,7 +650,7 @@
     on('#export-chrono', 'click', doExport('chronology'));
     on('#run-check', 'click', () => { state.tab = 'check'; runCheck(); });
     on('#finish-home', 'click', () => goHome());
-    ({ unsure: panelUnsure, joined: panelJoined, terms: panelTerms, facts: panelFacts, chrono: panelChronology, files: panelFiles, check: panelCheck })[state.tab]();
+    ({ unsure: panelUnsure, joined: panelJoined, terms: panelTerms, facts: panelFacts, chrono: panelChronology, files: panelFiles, check: panelCheck, confirm: panelConfirm })[state.tab]();
   }
 
   // The finish bar, always at the foot: what is left, what will leave the computer, and the one next step in the dark button.
@@ -658,25 +670,28 @@
     const c = d.doubleCheck || { ran: false };
     const passed = c.ran && c.passed;
     const undecided = c.ran && !c.passed ? c.counts.undecided : 0;
+    const toConfirm = d.confirm?.toConfirm || 0;
     const note = !c.ran ? '<span class="long" id="check-state">Next: the double check. It also runs when you export.</span>'
       : passed ? `<span class="chip cloaked" id="check-state">Double check passed</span><span class="long">${esc(c.whenText)}.${c.counts.places ? ` ${plural(c.counts.places, 'finding', 'findings')} marked fine by a person.` : ' Nothing left to decide.'}${c.hidden ? ` ${plural(c.hidden, 'finding', 'findings')} hidden during the check.` : ''}</span>`
         : `<span class="long" id="check-state">Double check: ${c.counts.undecided} to decide.</span>`;
     // The export buttons: the dark one only when export is the next step.
-    const dis = undecided ? ' disabled' : '';
-    const primaryExport = passed && !state.exported;
+    const dis = undecided || toConfirm ? ' disabled' : '';
+    const primaryExport = passed && !toConfirm && !state.exported;
     const exporting = state.chrono?.confirmed
       ? `<button class="btn" id="export" type="button"${dis}><span class="c-full">Export all files…</span><span class="c-short">All files…</span></button><button class="btn ${primaryExport ? 'primary' : ''}" id="export-chrono" type="button"${dis}>${icon('out')}<span class="c-full">Export the chronology only (recommended)</span><span class="c-short">Chronology only</span></button>`
       : `<button class="btn ${primaryExport ? 'primary' : ''}" id="export" type="button"${dis}>${icon('out')}<span class="c-full">${state.exported ? 'Export again…' : 'Export cloaked copies…'}</span><span class="c-short">Export…</span></button>`;
-    const lead = state.exported ? 'Exported' : undecided ? 'Export waits' : 'Review finished';
-    const by = state.exported || undecided || passed ? '' : `<span class="long">by ${esc(d.complete.by)} on ${esc(d.complete.whenText)}.</span>`;
-    const blockersHtml = undecided ? `<div class="blockers"><button class="blocker" type="button" data-blocker-tab="check" aria-label="${plural(undecided, 'finding', 'findings')} in ${plural(c.counts.filesFailing, 'file', 'files')} to decide"><b>${undecided}</b> ${undecided === 1 ? 'finding' : 'findings'} in ${plural(c.counts.filesFailing, 'file', 'files')}</button></div>` : '';
+    const lead = state.exported ? 'Exported' : undecided || toConfirm ? 'Export waits' : 'Review finished';
+    const by = state.exported || undecided || passed || toConfirm ? '' : `<span class="long">by ${esc(d.complete.by)} on ${esc(d.complete.whenText)}.</span>`;
+    const confirmBlocker = toConfirm ? `<button class="blocker" type="button" data-blocker-tab="confirm" aria-label="${plural(toConfirm, 'group', 'groups')} of hidden values to confirm"><b>${toConfirm}</b> ${toConfirm === 1 ? 'group' : 'groups'} to confirm</button>` : '';
+    const blockersHtml = undecided || toConfirm ? `<div class="blockers">${undecided ? `<button class="blocker" type="button" data-blocker-tab="check" aria-label="${plural(undecided, 'finding', 'findings')} in ${plural(c.counts.filesFailing, 'file', 'files')} to decide"><b>${undecided}</b> ${undecided === 1 ? 'finding' : 'findings'} in ${plural(c.counts.filesFailing, 'file', 'files')}</button>` : ''}${confirmBlocker}</div>` : '';
     const again = `<button class="btn" id="run-check" type="button" ${state.checking ? 'disabled' : ''}>${c.ran ? 'Run the double check again' : 'Run the double check'}</button>`;
     let buttons;
     if (state.exported) buttons = `${again}${exporting}<button class="btn primary" id="finish-home" type="button">Finish and go Home</button>`;
     else if (!c.ran) buttons = `${exporting}<button class="btn primary" id="run-check" type="button" ${state.checking ? 'disabled' : ''}>Run the double check</button>`;
     else if (undecided) buttons = `${again}${state.tab === 'check' ? `<button class="btn primary" id="decide-findings" type="button" disabled>${icon('lock')}Decide ${undecided} more ${undecided === 1 ? 'finding' : 'findings'}</button>` : `<button class="btn primary" id="decide-findings" type="button" data-blocker-tab="check">Decide ${undecided} ${undecided === 1 ? 'finding' : 'findings'}</button>`}`;
+    else if (toConfirm) buttons = `${again}${exporting}${state.tab === 'confirm' ? `<button class="btn primary" id="confirm-groups" type="button" disabled>${icon('lock')}Tick ${toConfirm} more ${toConfirm === 1 ? 'group' : 'groups'}</button>` : `<button class="btn primary" id="confirm-groups" type="button" data-blocker-tab="confirm">Confirm what is hidden</button>`}`;
     else buttons = `${again}${exporting}`;
-    return `<div class="finish ${state.exported ? 'is-exported' : undecided ? 'is-blocked' : passed ? 'is-ready' : 'is-done'}">
+    return `<div class="finish ${state.exported ? 'is-exported' : undecided || (passed && toConfirm) ? 'is-blocked' : passed ? 'is-ready' : 'is-done'}">
       <div class="finish-note" id="finish-note"><span class="finish-lead">${lead}</span>${by}${note}${blockersHtml}</div>
       ${leaves}
       <div class="row">${buttons}</div></div>`;
@@ -794,6 +809,55 @@
     on('[data-remove]', 'click', (e) => removeTerm(e.currentTarget.dataset.remove));
     on('[data-split-form]', 'click', (e) => act({ type: 'split', tag: e.currentTarget.dataset.splitForm }));
     on('[data-merge]', 'change', (e) => { if (e.target.value) act({ type: 'merge', from: e.target.dataset.merge, into: e.target.value }); });
+  }
+
+  // ------------------------------------------------- confirm what is hidden
+  //
+  // The last step before export: everything that will be hidden, one group at a time. Tick a group once it has been
+  // read; untick a value to stop hiding it ("Don't hide", with its questions); "Anything missing?" hides one more.
+  // Any change to a group takes its tick away. Export waits until every group is ticked.
+
+  async function confirmGroup(group, confirmed) {
+    if (state.busy) return;
+    state.busy = true;
+    try { state.review = await call('confirmHidden', { group, confirmed }); state.exported = null; review(); } catch (err) { review(err.message); } finally { state.busy = false; }
+  }
+
+  function panelConfirm() {
+    const d = state.review;
+    const conf = d.confirm || { groups: [], toConfirm: 0 };
+    if (!conf.groups.length) return panel(empty('check', 'Nothing is hidden yet', 'Nothing in these files is hidden. If something should be, add it in the box above.'));
+    const LIMIT = 80;
+    const valueRow = (g, v) => `<li><label class="cg-value"><input type="checkbox" checked data-cg-hide="${esc(v.tag)}"><span class="cg-v"><b>${escL(v.value)}</b>${v.forms.length ? `<span class="cg-forms">also written ${v.forms.map(escL).join(', ')}</span>` : ''}</span><span class="cg-where">${plural(v.places, 'place', 'places')} in ${plural(v.files, 'file', 'files')}</span></label></li>`;
+    panel(`<div class="confirm-step">
+      <p class="muted small mb-3 panel-intro">Everything below will be hidden in the exported copies. Read each group, untick anything that should not be hidden, then tick the group. Export waits until every group is ticked. Any change takes that group's tick away.</p>
+      ${conf.groups.map((g) => {
+        const open = state.showAllGroup === g.id;
+        const list = open || g.values.length <= LIMIT ? g.values : g.values.slice(0, LIMIT);
+        return `<section class="cgroup${g.confirmed ? ' is-confirmed' : ''}" id="cg-${g.id}" aria-labelledby="cg-t-${g.id}">
+        <div class="cg-head"><label class="cg-tick"><input type="checkbox" data-cg="${g.id}"${g.confirmed ? ' checked' : ''}><span class="cg-title" id="cg-t-${g.id}">${esc(g.label)}</span><span class="cg-n">${plural(g.values.length, 'value', 'values')}, ${plural(g.places, 'place', 'places')}</span></label>
+          <span class="cg-state small">${g.confirmed ? `<span class="chip cloaked">Confirmed</span> ${esc(g.confirmed.by)}, ${esc(g.confirmed.whenText)}` : g.changed ? '<span class="chip manual">Changed since it was ticked</span>' : '<span class="chip manual">Not ticked yet</span>'}</span></div>
+        <ul class="cg-values">${list.map((v) => valueRow(g, v)).join('')}</ul>
+        ${list.length < g.values.length ? `<p class="tablefoot">Showing ${num(list.length)} of ${num(g.values.length)}. <button class="link" type="button" data-cg-all="${g.id}">Show them all</button></p>` : ''}
+        <div class="cg-add"><label for="cg-add-${g.id}">Anything missing?</label><input type="text" id="cg-add-${g.id}" data-cg-input="${g.id}" placeholder="Type ${esc(g.hint)} exactly as written" autocomplete="off"><button class="btn small" type="button" data-cg-add="${g.id}" data-kind="${esc(g.add)}">Hide it</button></div>
+      </section>`;
+      }).join('')}
+      ${d.facts?.length ? '<p class="small muted">Dates, amounts, places and other facts that Strict blurs are not listed here: they are on the Hidden facts tab.</p>' : ''}
+    </div>`);
+    on('[data-cg]', 'change', (e) => { if (state.busy) { e.target.checked = !e.target.checked; return; } state.focusAfter = `[data-cg="${e.target.dataset.cg}"]`; confirmGroup(e.target.dataset.cg, e.target.checked); });
+    // Unticking a value is "Don't hide": the box stays ticked until the question is answered yes.
+    on('[data-cg-hide]', 'change', (e) => { e.target.checked = true; removeTerm(e.target.dataset.cgHide); });
+    on('[data-cg-all]', 'click', (e) => { state.showAllGroup = e.currentTarget.dataset.cgAll; panelConfirm(); });
+    const add = (id) => {
+      const input = main.querySelector(`[data-cg-input="${id}"]`);
+      const text = input.value.trim();
+      if (!text) return input.focus();
+      state.focusAfter = `[data-cg-input="${id}"]`;
+      act({ type: 'add', text, kind: main.querySelector(`[data-cg-add="${id}"]`).dataset.kind });
+    };
+    on('[data-cg-add]', 'click', (e) => add(e.currentTarget.dataset.cgAdd));
+    on('[data-cg-input]', 'keydown', (e) => { if (e.key === 'Enter') add(e.target.dataset.cgInput); });
+    if (state.focusAfter) { main.querySelector(state.focusAfter)?.focus(); state.focusAfter = null; }
   }
 
   const FILE_FILTERS = [['all', 'All', () => true], ['check', 'To check', (f) => f.status === 'manual' && !f.checkedBy], ['blocked', 'Blocked', (f) => !f.willExport && f.status !== 'container'], ['ocr', 'OCR', (f) => f.ocr.length > 0]];
@@ -1351,7 +1415,7 @@
   const isSample = () => !!state.sample && state.matterDir === state.sample.matterDir;
   // The matter is closed. If it was the sample, nothing of it (its folders, its parties, the "made-up test documents" tick) carries into the next matter.
   function matterClosed() {
-    if (isSample()) Object.assign(state, { folder: null, files: [], matterDir: null, client: '', others: '', testMatter: false, level: 'strict', manualSource: '', location: null, review: null, chrono: null, exported: null });
+    if (isSample()) Object.assign(state, { folder: null, files: [], matterDir: null, client: '', others: '', clientAddress: '', clientIds: '', testMatter: false, level: 'strict', manualSource: '', location: null, review: null, chrono: null, exported: null });
     state.matter = null;
   }
   function screenNote(id) {
@@ -1401,7 +1465,7 @@
       e.currentTarget.textContent = 'Creating…';
       try {
         const made = await call('sampleCreate', { parent: state.sampleParent, password: pw });
-        Object.assign(state, { folder: made.docs, files: [], matterDir: made.matterDir, matter: { name: made.name }, client: made.client, others: made.others, testMatter: true, level: made.level, manualSource: '', location: null, afterOpen: null, review: null, chrono: null, exported: null, sample: { folder: made.folder, matterDir: made.matterDir, outDir: made.outDir } });
+        Object.assign(state, { folder: made.docs, files: [], matterDir: made.matterDir, matter: { name: made.name }, client: made.client, others: made.others, clientAddress: '', clientIds: '', testMatter: true, level: made.level, manualSource: '', location: null, afterOpen: null, review: null, chrono: null, exported: null, sample: { folder: made.folder, matterDir: made.matterDir, outDir: made.outDir } });
         sampleCreated(made);
       } catch (err) { sampleScreen(err.message); }
     });
@@ -1467,7 +1531,7 @@
       <ol class="short-steps">
         <li><b>1</b> Choose a folder of documents, or individual files. Cloak replaces names and numbers with tags.</li>
         <li><b>2</b> Review what it found. Nothing leaves until a person has checked it.</li>
-        <li><b>3</b> Run the double check, then export the cloaked copies.</li>
+        <li><b>3</b> Run the double check, confirm what is hidden, then export the cloaked copies.</li>
         <li><b>4</b> Give the cloaked copies to your AI tool.</li>
         <li><b>5</b> Paste its draft into Restore a draft to put the real details back.</li>
       </ol>
@@ -1476,6 +1540,7 @@
         <li><b>Cloak.</b> Choose a folder of documents, or choose one or more individual files ("Or choose individual files"), or drop them onto the window. Files from different folders are fine, and you can add another document after the first run ("Add a document" on the review screen): what you decided stays. Cloak reads every part of every file (Word, PDF, Excel, emails, pictures and text files, with their headers, footnotes, comments, tracked changes and document details) and replaces names and numbers with tags such as ${tagHtml('PERSON_1')} or ${tagHtml('NRIC_2')}. The same person gets the same tag in every file. The originals are only read, never changed.</li>
         <li><b>Review.</b> Nothing leaves until a person has checked it. Decide each word Cloak was not sure about, confirm names it joined together, and read any file that needs a manual check. Then finish the review. Your name and the time are recorded.</li>
         <li><b>Double check.</b> A second, separate check of everything that would be exported: each cloaked copy, the context sheet, the chronology, the file names and the report. It looks again for every value in the key (dates and amounts in any format), for numbers that look like an NRIC, phone, account or case number, and for anything that still looks like a name, in every part of every file. Press <b>Run the double check</b> in the bar at the bottom of the review; it also runs by itself when you export. Each finding shows the words, the file and the line. Hide it, or say it is fine: your name and the time are kept in the matter, and only counts go in the log. Nothing is exported until every file passes or every finding is decided. No AI is used.</li>
+        <li><b>Confirm what is hidden.</b> The Confirm tab lists everything that will be hidden, in groups: people, addresses, IC and passport numbers, phone numbers and emails, companies, bank and case numbers, and other. Untick anything that should not be hidden, add anything missing, and tick each group. Export waits until every group is ticked; any change to a group takes its tick away.</li>
         <li><b>Export.</b> Cloak writes the cloaked copies as plain text files to a folder you choose, with a report of what was read in each file and who reviewed and double-checked it. A Strict matter also gets a context sheet that explains the tags to the AI.</li>
         <li><b>Use your AI tool.</b> Give it the cloaked copies only, and ask it to keep every tag exactly as written. It never sees the real details. Its own terms still apply to what you send it, so follow your firm's policy.</li>
         <li><b>Restore.</b> Paste the AI's draft into <b>Restore a draft</b>. Cloak puts the real details back from the matter's key and checks the draft: tags left over or made up, facts that are not in the documents, and sums or dates that do not add up.</li>

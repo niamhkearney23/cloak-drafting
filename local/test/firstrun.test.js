@@ -64,7 +64,7 @@ test('a sample matter: a new folder with the documents, the matter and a place f
     assert.equal(s.testMatter, true, 'marked as a test matter');
     assert.equal(s.name, SAMPLE_INFO.name);
     assert.equal(s.matter.options.level, 'strict');
-    assert.deepEqual(s.matter.setup, { client: SAMPLE_INFO.client, others: SAMPLE_INFO.others });
+    assert.deepEqual(s.matter.setup, { client: SAMPLE_INFO.client, others: SAMPLE_INFO.others, address: '', ids: '' });
     const log = await readFile(path.join(made.matterDir, 'log.jsonl'), 'utf8');
     assert.match(log, /"action":"matter-created"/);
     assert.match(log, /"action":"sample-matter-created"/);

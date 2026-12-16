@@ -856,7 +856,7 @@ export class Matter {
     this.coWordIdx = null;       // the same for companies
     this.keep = [];              // values a reviewer said are not confidential
     this.safeWords = [];         // "not sure" words a reviewer marked as fine
-    this.setup = { client: '', others: '' }; // typed at setup
+    this.setup = { client: '', others: '', address: '', ids: '' }; // typed at setup
     this.roles = {};             // roles a reviewer wrote for the context sheet: tag -> { roles, relationships }
     this.seen = { files: 0, lower: new Map(), lowerFiles: new Map(), cap: new Map(), last: new Map() }; // how words are written in this folder (not saved)
   }
@@ -924,6 +924,22 @@ export class Matter {
         this.kinds.set(base, why);
         added.push(base);
       }
+    }
+    // The client's address and IC or passport numbers, every form separated by ";". Each form is hidden as written;
+    // forms of the same address or number share one tag.
+    const forms = (text) => String(text || '').split(/[;\n]/).map((f) => norm(f)).filter((f) => f.length >= 2);
+    for (const f of forms(setup?.address)) {
+      const base = this.addId('ADDRESS', f.replace(/[,.\s]+$/, '')).split('.')[0];
+      if (!this.kinds.has(base)) this.kinds.set(base, "the client's address (typed at setup)");
+      added.push(base);
+    }
+    for (const f of forms(setup?.ids)) {
+      const mykad = /^(\d{6})[-\s]?(\d{2})[-\s]?(\d{4})$/.exec(f);
+      const base = this.addId(mykad ? 'NRIC' : 'PASSPORT', f).split('.')[0];
+      // A MyKad number is written with dashes, with spaces or with neither: each way is hidden.
+      if (mykad) for (const v of [`${mykad[1]}-${mykad[2]}-${mykad[3]}`, `${mykad[1]}${mykad[2]}${mykad[3]}`, `${mykad[1]} ${mykad[2]} ${mykad[3]}`]) this.addId('NRIC', v);
+      if (!this.kinds.has(base)) this.kinds.set(base, "the client's IC or passport number (typed at setup)");
+      added.push(base);
     }
     return added;
   }
@@ -1534,7 +1550,7 @@ export class Matter {
     m.safeWords = state.safeWords || [];
     if (state.facts) m.facts = Facts.fromState(state.facts);
     m.roles = state.roles || {};
-    m.setup = state.setup || { client: '', others: '' };
+    m.setup = { client: '', others: '', address: '', ids: '', ...state.setup };
     return m;
   }
 }

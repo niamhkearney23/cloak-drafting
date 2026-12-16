@@ -9,6 +9,7 @@ import { makeMatter, REAL_VALUES, REAL_EXACT } from './matter.js';
 import { VERSION } from '../version.js';
 import { SAMPLE_INFO, SAMPLE_REAL, SAMPLE_REAL_EXACT, SAMPLE_FACTS, sampleDecision } from './sample-matter.js';
 import { readZip } from '../zip.js';
+import { confirmAllInWindow } from './helpers.js';
 
 // The real app window, driven like a person would: create a matter, cloak the
 // made-up folder, review, approve, finish, export.
@@ -200,6 +201,14 @@ test('the app: one window, from folder to reviewed export', { skip: noDisplay &&
     assert.match(await finding('Zubaidah').textContent(), /Marked fine.*Reviewer Example/s);
     assert.match(await page.textContent('#check-state'), /Double check passed/);
 
+    // "Confirm what is hidden": export stays locked until every group is ticked.
+    assert.equal(await page.isDisabled('#export-chrono'), true, 'export waits for the groups to be ticked');
+    assert.match(await page.textContent('#finish-note'), /groups? to confirm/);
+    await page.click('[data-tab="confirm"]');
+    assert.ok(await page.locator('.cgroup').count() >= 3, 'the hidden values are listed by group');
+    assert.ok(await page.locator('#cg-people .cg-value').count() > 0, 'people are listed');
+    await confirmAllInWindow(page);
+    assert.equal(await page.locator('.cgroup.is-confirmed').count(), await page.locator('.cgroup').count());
     // The recommended export: the confirmed chronology alone (with the context sheet).
     await page.click('#export-chrono');
     await page.waitForSelector('#exported');
@@ -400,6 +409,7 @@ test('first run: tips, help screens, the sample matter from the home screen to a
 
     await page.click('#finish');
     await page.waitForSelector('#export');
+    await confirmAllInWindow(page);
     await page.click('#export');
     await page.waitForSelector('#exported');
     const copies = (await readdir(out)).filter((n) => n.endsWith('.cloaked.txt'));

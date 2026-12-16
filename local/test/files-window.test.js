@@ -6,6 +6,7 @@ import { createRequire } from 'node:module';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { confirmAllInWindow } from './helpers.js';
 
 // Choosing individual files in the real window (not a folder), then adding one more from the review screen.
 // Made-up documents only. On Linux this needs a display:  xvfb-run -a node --test test/files-window.test.js
@@ -99,6 +100,7 @@ test('the window: choose two individual files, cloak, review, export, then add a
     await page.waitForSelector('#run-check');
     await page.click('#run-check');
     await page.waitForSelector('#check-summary .chip.cloaked', { timeout: 60000 });
+    await confirmAllInWindow(page);
     await page.click('#export');
     await page.waitForSelector('#exported');
     const first = (await readdir(out)).filter((n) => n.endsWith('.cloaked.txt') && !/context|chronology/.test(n)).sort();
@@ -123,6 +125,7 @@ test('the window: choose two individual files, cloak, review, export, then add a
     await page.waitForSelector('#run-check');
     await page.click('#run-check');
     await page.waitForSelector('#check-summary .chip.cloaked', { timeout: 60000 });
+    await confirmAllInWindow(page);
     await page.click('#export');
     await page.waitForSelector('#exported');
     assert.match(await page.textContent('#exported'), /4 cloaked copies written/);

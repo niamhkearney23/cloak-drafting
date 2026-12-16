@@ -130,6 +130,16 @@ watch the files being read, then review.
 - **Double check:** once the review is finished, a second check of everything
   an export would write (below). Export runs it too, and waits until every
   file passes or every finding is decided.
+- **Confirm hidden** (the last step before export): everything that will be
+  hidden, in groups (People, Addresses, IC and passport numbers, Phone numbers
+  and emails, Companies, Bank, case and other numbers, Other). Each value is
+  shown once with its places and files. Untick a value to stop hiding it (the
+  same "Don't hide" questions); type into "Anything missing?" to hide one more.
+  Tick each group once you have read it. Export stays locked until every group
+  is ticked. Any later change to a group takes its tick away (only that
+  group's), and, like any change, means finishing the review and running the
+  double check again. Facts that Strict blurs are on the Hidden facts tab, not
+  in this step.
 - A tag number is never reused, even after its tag is removed.
 
 The window can load only its own files. Network requests are refused, name
@@ -337,6 +347,8 @@ if it is on that record and matches it byte for byte.
 ## Setup: client, other parties, test matter
 
 The setup screen asks **Who is the client?** and **Who are the other parties?** (one party per line; several ways of writing one party separated by `;`; start a line with `person:` or `company:` to force the type). Every form typed is hidden everywhere, file and folder names included. Nothing is guessed from folder names. A company with no ending ("Seri Kembara") also gets its last distinctive word as a short form. Every company that is tagged also gets its short forms with each ending taken off, one at a time (Sdn Bhd, Berhad, (M), Enterprise, Trading, Holdings...). Words in file and folder names that are not ordinary document words go on the "not sure" list.
+
+Two optional boxes, **Client's address** and **Client's IC / passport number**, take every way the client's address or number is written, separated by `;`. Each form is hidden from the start, like the client's name; a MyKad number is also hidden with dashes, spaces or neither. They are kept in the encrypted matter key; the log records only how many forms were typed.
 
 **Test matters.** A matter can be ticked as "made-up test documents only". The tick is recorded in the export report. It is the person's own statement: Cloak cannot tell real documents from made-up ones. Export needs the double check to pass, for any matter; an evaluation copy (no licence) also limits export to test matters (`docs/licence.md`).
 

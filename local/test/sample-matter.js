@@ -13,6 +13,7 @@ import { createRequire } from 'node:module';
 import path from 'node:path';
 import { writeZip } from '../zip.js';
 import { pdfFile, stream } from './matter.js';
+import { confirmAll } from './helpers.js';
 
 const require = createRequire(import.meta.url);
 
@@ -73,7 +74,8 @@ export async function finishSampleReview(session) {
     if (f.nonLatinShowing) await session.reviewAction({ type: 'hideNonLatin', number: f.number });
     await session.approveFile(f.number);
   }
-  return session.completeReview();
+  await session.completeReview();
+  return confirmAll(session);
 }
 
 // The words on the scanned receipt live only in its picture; kept here so tests can find them.

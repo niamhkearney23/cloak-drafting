@@ -4,6 +4,7 @@ import { mkdtemp, mkdir, readdir, readFile, writeFile, stat } from 'node:fs/prom
 import os from 'node:os';
 import path from 'node:path';
 import { createMatter, openMatter } from '../matter.js';
+import { confirmAll } from './helpers.js';
 
 // Feature 3: the review. A small made-up matter with one of each problem:
 // a missed name, a wrongly hidden term, one person under two tags, and two
@@ -190,6 +191,9 @@ test('once everything is decided the review can be signed off, and only then exp
 
   const out = path.join(root, 'cloaked');
   await assert.rejects(session.export({ outDir: path.join(dir, 'x') }), /must not go into the matter folder/);
+  // "Confirm what is hidden": export waits until a person has ticked every group.
+  await assert.rejects(session.export({ outDir: out }), (e) => e.code === 'CONFIRM_HIDDEN' && /People/.test(e.message));
+  await confirmAll(session);
   const result = await session.export({ outDir: out });
   assert.equal(result.written.length, 5);
   assert.equal(result.heldBack, 1);
