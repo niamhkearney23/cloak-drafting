@@ -3,7 +3,8 @@
 // Every change is applied to the shared name map, so it takes effect in every
 // file of the matter at once.
 
-import { Cloak, Matter, TOKEN_RE, norm, personKey, companyKey } from './engine.js';
+import { createHash } from 'node:crypto';
+import { Cloak, FIRM_KIND, Matter, TOKEN_RE, norm, personKey, companyKey } from './engine.js';
 
 const baseOf = (token) => token.split('.')[0];
 const typeOf = (token) => baseOf(token).replace(/_\d+$/, '');
@@ -20,7 +21,20 @@ function freeName(taken, wanted) {
   for (let n = 2; ; n++) if (!taken.has(`${wanted}${n}`)) return `${wanted}${n}`;
 }
 
-/** Hide a term the tool missed. kind: PERSON, COMPANY or OTHER. */
+// What a number typed into a group of the "Confirm what is hidden" step is hidden as.
+const MYKAD = /^\d{6}[-\s]?\d{2}[-\s]?\d{4}$/;
+const TYPED_KINDS = {
+  ADDRESS: () => 'ADDRESS',
+  ID: (v) => (MYKAD.test(v) ? 'NRIC' : 'PASSPORT'),
+  CONTACT: (v) => (v.includes('@') ? 'EMAIL' : 'PHONE'),
+  NUMBER: (v) => (/^[\d\s-]+$/.test(v) ? 'ACCOUNT' : 'CASE'),
+};
+
+/**
+ * Hide a term the tool missed. kind: PERSON, COMPANY or OTHER; or, from the
+ * "Confirm what is hidden" step, ADDRESS, ID (IC or passport), CONTACT (phone
+ * or email) or NUMBER (bank or case number), hidden as that kind of number.
+ */
 export function addTerm(matter, text, kind = 'OTHER') {
   const value = norm(text);
   if (value.length < 2) throw new Error('Type the word or name to hide.');
@@ -34,8 +48,9 @@ export function addTerm(matter, text, kind = 'OTHER') {
   let token;
   if (kind === 'PERSON') { token = matter.addPerson(value, 'added in review'); matter.linkCommonFirstNames(); }
   else if (kind === 'COMPANY') token = matter.addCompany(value);
+  else if (TYPED_KINDS[kind]) token = matter.addId(TYPED_KINDS[kind](value), value);
   else token = matter.cloak.register(matter.cloak.nextToken('TERM'), value);
-  matter.kinds.set(baseOf(token), 'added in review');
+  if (!matter.kinds.has(baseOf(token))) matter.kinds.set(baseOf(token), 'added in review');
   return token;
 }
 
@@ -84,6 +99,58 @@ export function undoAdd(matter, { token = null, keep, safeWords }) {
   }
   matter.keep = [...keep];
   matter.safeWords = [...safeWords];
+}
+
+// ------------------------------------------------- "Confirm what is hidden"
+//
+// Everything the export will hide, grouped by what it is. A reviewer ticks each
+// group to confirm it. The tick is kept with a fingerprint of what the group
+// held, so any change to a group (a value added or taken off, by any path) takes
+// its tick away by itself.
+
+export const HIDDEN_GROUPS = [
+  { id: 'people', label: 'People', add: 'PERSON', hint: 'a name' },
+  { id: 'addresses', label: 'Addresses', add: 'ADDRESS', hint: 'an address' },
+  { id: 'ids', label: 'IC and passport numbers', add: 'ID', hint: 'an IC or passport number' },
+  { id: 'contacts', label: 'Phone numbers and emails', add: 'CONTACT', hint: 'a phone number or email' },
+  { id: 'companies', label: 'Companies', add: 'COMPANY', hint: 'a company' },
+  { id: 'numbers', label: 'Bank, case and other numbers', add: 'NUMBER', hint: 'a bank or case number' },
+  { id: 'other', label: 'Other', add: 'OTHER', hint: 'a word to hide' },
+  { id: 'unusual', label: 'Unusual words and web addresses', add: 'OTHER', hint: 'a word to hide' },
+  { id: 'firm', label: 'From the firm word list', add: 'OTHER', hint: 'a word to hide' },
+];
+const GROUP_OF_TYPE = {
+  PERSON: 'people', COMPANY: 'companies',
+  ADDRESS: 'addresses', POSTCODE: 'addresses', LOCATION: 'addresses', EIRCODE: 'addresses',
+  NRIC: 'ids', MY_IC: 'ids', SG_NRIC: 'ids', PASSPORT: 'ids', ID_NUMBER: 'ids', PPSN: 'ids', NINO: 'ids',
+  PHONE: 'contacts', EMAIL: 'contacts',
+  ACCOUNT: 'numbers', CARD: 'numbers', IBAN: 'numbers', CASE: 'numbers', CASE_NO: 'numbers', LAND: 'numbers', VEHICLE: 'numbers', COMPANY_NO: 'numbers', UEN: 'numbers', TAX_NO: 'numbers', NUMBER: 'numbers',
+};
+// Words and web addresses found only by "Hide anything unusual" are a group of their own, to read quickly for over-hiding;
+// numbers and emails it found go with the other numbers and emails.
+const groupOf = (t) => (t.how === FIRM_KIND ? 'firm' : t.type === 'WORD' || t.type === 'URL' ? 'unusual' : GROUP_OF_TYPE[t.type] || 'other');
+
+/**
+ * The groups of the "Confirm what is hidden" step, from the review screen's
+ * terms. Only values that are hidden somewhere in the files are listed. Each
+ * group carries a fingerprint of its values and their tags.
+ */
+export function hiddenGroups(terms, confirmed = {}) {
+  const groups = HIDDEN_GROUPS.map((g) => ({ ...g, values: [] }));
+  const byId = new Map(groups.map((g) => [g.id, g]));
+  for (const t of terms) if (t.places > 0) byId.get(groupOf(t)).values.push(t);
+  return groups.filter((g) => g.values.length).map((g) => {
+    const sig = createHash('sha256').update(JSON.stringify(g.values.flatMap((t) => t.forms.map((f) => [f.tag, f.value])).sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0)))).digest('hex');
+    const tick = confirmed[g.id];
+    return {
+      id: g.id, label: g.label, add: g.add, hint: g.hint, sig,
+      places: g.values.reduce((n, t) => n + t.places, 0),
+      values: g.values.map((t) => ({ tag: t.tag, type: t.type, value: t.value, forms: t.forms.filter((f) => f.tag !== t.tag && f.places).map((f) => f.value), places: t.places, files: t.files, how: t.how, patternRule: t.patternRule })),
+      confirmed: tick && tick.sig === sig ? { by: tick.by, when: tick.when } : null,
+      // Ticked once, but what it holds has changed since.
+      changed: !!(tick && tick.sig !== sig),
+    };
+  });
 }
 
 /**

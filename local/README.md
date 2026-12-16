@@ -135,6 +135,16 @@ watch the files being read, then review.
 - **Double check:** once the review is finished, a second check of everything
   an export would write (below). Export runs it too, and waits until every
   file passes or every finding is decided.
+- **Confirm hidden** (the last step before export): everything that will be
+  hidden, in groups (People, Addresses, IC and passport numbers, Phone numbers
+  and emails, Companies, Bank, case and other numbers, Other). Each value is
+  shown once with its places and files. Untick a value to stop hiding it (the
+  same "Don't hide" questions); type into "Anything missing?" to hide one more.
+  Tick each group once you have read it. Export stays locked until every group
+  is ticked. Any later change to a group takes its tick away (only that
+  group's), and, like any change, means finishing the review and running the
+  double check again. Facts that Strict blurs are on the Hidden facts tab, not
+  in this step.
 - A tag number is never reused, even after its tag is removed.
 
 The window can load only its own files. Network requests are refused, name
@@ -233,6 +243,10 @@ A matter is **Standard** (identifiers only: names, ID numbers, accounts, phones,
 **Dates are renumbered when the set of dates changes.** Adding a file with a new date can change the numbers of later dates. `datesVersion` goes up each time and is in the report: a draft made before that must not be restored with the new key without a warning.
 
 **What Strict still lets through.** Strict cannot see: places not on the list and without a cue word; products, brands and vessel names (not built); job titles other than the listed ones; unusual events and how something happened (free text, which is the lawyer's to judge: exact words can be hidden by selecting them in the file viewer, but a passage cannot be tagged as one described event); relative dates; amounts and dates written in words; anything in an image the OCR misread; names in Chinese, Tamil or Jawi script (flagged, or hidden whole as a passage); and the **shape** of the dispute: who sued whom for what and in what order, which a person who knows the case can recognise even with every value blurred. Strict lowers the chance of tying a text to a real dispute; it does not remove it.
+
+**Hide anything unusual** (off unless ticked on the "Who is in this matter?" screen; either level). After everything else is found, Cloak looks at what is still readable and also hides every capitalised or ALL-CAPS word that is not an ordinary English or Malay word, a common legal term or a title (`{{WORD_n}}`), every number of two digits or more (`{{NUMBER_n}}`), every web address (`{{URL_n}}`) and email, and, in a Standard matter, every date and amount. It catches what the rules cannot, such as a one-word nickname with nothing around it ("ask Ucop to sign"). It over-hides on purpose: places, court locations, brand names and headings in capitals go too, the AI gets less to work with, and the review takes longer. Words and web addresses it hid are their own group on the Confirm step, to read for over-hiding; numbers and emails go with the others.
+
+Ordinary English is the SCOWL word list, sizes 10 to 35 (about 40,000 words and their forms), from the `wordlist-english` package (MIT; SCOWL's own permissive notice is in `THIRD-PARTY-NOTICES.txt`). Ordinary Malay and legal words are a short hand-written list in `ordinary-words.js` (no permissively licensed Malay list without personal names was found on npm). All of it is on this computer. **What it still misses:** a name that is also an ordinary English word ("Rose", "Mark", "Grace", "Bob", "Lee", "Tan", "Along"); anything written all in small letters; single digits and ordinals ("2nd"); numbers that also appear inside a legal provision kept readable ("section 12"); and Malay words not on the short list are hidden even when ordinary.
 
 **The review screen** lists blurred facts separately from names, with counts. A single fact can be un-blurred (`unblurFact`); the matter records who did it and when, and the report lists it. The double checker (below) reads every file again before export and looks for every fact in any format.
 
@@ -343,9 +357,15 @@ if it is on that record and matches it byte for byte.
 
 The setup screen asks **Who is the client?** and **Who are the other parties?** (one party per line; several ways of writing one party separated by `;`; start a line with `person:` or `company:` to force the type). Every form typed is hidden everywhere, file and folder names included. Nothing is guessed from folder names. A company with no ending ("Seri Kembara") also gets its last distinctive word as a short form. Every company that is tagged also gets its short forms with each ending taken off, one at a time (Sdn Bhd, Berhad, (M), Enterprise, Trading, Holdings...). Words in file and folder names that are not ordinary document words go on the "not sure" list.
 
+Two optional boxes, **Client's address** and **Client's IC / passport number**, take every way the client's address or number is written, separated by `;`. Each form is hidden from the start, like the client's name; a MyKad number is also hidden with dashes, spaces or neither. They are kept in the encrypted matter key; the log records only how many forms were typed.
+
 **Test matters.** A matter can be ticked as "made-up test documents only". The tick is recorded in the export report. It is the person's own statement: Cloak cannot tell real documents from made-up ones. Export needs the double check to pass, for any matter; an evaluation copy (no licence) also limits export to test matters (`docs/licence.md`).
 
 **"Don't hide"** is stored in the matter's key, so it applies to that matter only.
+
+**Firm word list** (welcome screen, "Firm word list"). Words and names the firm always wants hidden: client nicknames, project code names, family names. Add one at a time, remove one, or import a `.txt` file with one word or name per line (blank lines and lines starting with `#` are skipped). Every new cloak run on this computer uses it: each word found in the documents as a whole word is hidden as a `{{TERM_n}}` tag, unless the matter already hides it or was told not to. Words not found in the documents do not go into the matter's key. A word typed in small letters (`ucop`) is hidden however it is written; a word typed with a capital (`Rose`) is hidden as `Rose` or `ROSE` but not as `rose`, so a name does not hide the ordinary word. On the review screen they are listed under "From the firm word list" and can be left readable for one matter like anything else. A change to the list applies to the next run, not to a matter already cloaked.
+
+The list belongs to this computer and login, not to a matter. It is kept in `firm-word-list.json` in Cloak's own data folder (Help, Your data, shows where), encrypted by Windows or macOS for the login that saved it. Where the system has no protected store (some Linux desktops) it is kept as plain text readable by that login only, and the screen says so. Its words are never written to a log, a report or the support file; the log records only how many words the list had and how many were used. Another login, or another computer, does not see it: copy the words across with Import.
 
 ## The restore screen and the chronology screen
 

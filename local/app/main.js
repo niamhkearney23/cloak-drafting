@@ -17,6 +17,7 @@ import { assertNotSynced, locate } from '../source.js';
 import { formatDate } from '../dates.js';
 import { checkDraft } from '../draftcheck.js';
 import { extractFile } from '../extract.js';
+import { FIRM_LIST_FILE, MAX_WORDS, mergeWords, parseWords, readFirmList, writeFirmList } from '../firmlist.js';
 import { firstRunApi } from './firstrun.js';
 import { checkLicence, findLicence, keyFingerprint, licenceBlock, licenceFileText, licenceView, machineLicenceFile, DEVELOPMENT_KEY_FINGERPRINT } from '../licence.js';
 import { LICENCE_PUBLIC_KEY } from '../licence-key.js';
@@ -73,6 +74,32 @@ async function remember(dir, password) {
   await mkdir(path.dirname(rememberedFile()), { recursive: true });
   await writeFile(rememberedFile(), JSON.stringify(all), { mode: 0o600 });
   return id in all;
+}
+
+// The firm word list (firmlist.js): kept in Cloak's data folder, encrypted by the operating system's protected
+// store where there is one. On Linux without a keyring Electron's store only obscures text with a fixed key
+// ("basic_text"): that is not counted as encrypted, and the list is kept as plain text the login alone can read.
+const firmDir = () => app.getPath('userData');
+const canProtect = () => safeStorage.isEncryptionAvailable() && !(process.platform === 'linux' && safeStorage.getSelectedStorageBackend?.() === 'basic_text');
+const firmCrypto = () => ({
+  decrypt: safeStorage.isEncryptionAvailable() ? (buf) => safeStorage.decryptString(buf) : null,
+  encrypt: canProtect() ? (text) => safeStorage.encryptString(text) : null,
+});
+async function firmWords() {
+  try { return (await readFirmList(firmDir(), firmCrypto())).words; } catch { return []; }
+}
+// For a change: a list that cannot be opened is not overwritten.
+async function currentFirmWords() {
+  return (await readFirmList(firmDir(), firmCrypto())).words;
+}
+async function firmView(saved = null) {
+  let list;
+  let problem = null;
+  try { list = saved || (await readFirmList(firmDir(), firmCrypto())); } catch (err) { list = { words: [], encrypted: false, exists: true }; problem = err.message; }
+  return { words: list.words, count: list.words.length, max: MAX_WORDS, encrypted: list.exists ? list.encrypted : canProtect(), canEncrypt: canProtect(), exists: list.exists, folder: firmDir(), fileName: FIRM_LIST_FILE, problem };
+}
+async function saveFirm(words) {
+  return firmView(await writeFirmList(firmDir(), words, { encrypt: firmCrypto().encrypt }));
 }
 
 const needMatter = () => { if (!matter) throw new Error('No matter is open. Choose the matter folder and open it with its password, then try again.'); return matter; };
@@ -157,7 +184,7 @@ const api = {
       throw err;
     }
     if (rememberIt && password) await remember(dir, password);
-    return { name: matter.name, openedWith: matter.openedWith, level: matter.matter.options.level, setup: matter.matter.setup, testMatter: matter.testMatter };
+    return { name: matter.name, openedWith: matter.openedWith, level: matter.matter.options.level, unusual: !!matter.matter.options.unusual, setup: matter.matter.setup, testMatter: matter.testMatter };
   },
 
   forgetPassword: async ({ dir }) => { await remember(dir, null); return {}; },
@@ -185,6 +212,8 @@ const api = {
     // Who the client and the other parties are, and whether this is a test matter: kept in the encrypted matter key.
     if (setup) await m.setSetup(setup);
     const run = await m.cloakFolder({
+      // The firm word list goes into every new cloak run.
+      firmWords: await firmWords(),
       folder: folder || null,
       files: Array.isArray(files) ? files : null,
       manualSource: manualSource || null,
@@ -207,6 +236,8 @@ const api = {
   undoHide: async ({ id }) => needMatter().undoHide(String(id ?? '')),
   approve: async ({ number, confirmation }) => needMatter().approveFile(number, { confirmation }),
   complete: async () => needMatter().completeReview(),
+  // "Confirm what is hidden": tick or untick one group.
+  confirmHidden: async ({ group, confirmed }) => needMatter().confirmHidden(String(group || ''), confirmed !== false),
   fileText: async ({ number }) => {
     const f = needMatter().run?.files.find((x) => x.index === number);
     if (!f) throw new Error(NOT_IN_RUN);
@@ -263,6 +294,22 @@ const api = {
     if (r.canceled) return { saved: false };
     await writeFile(r.filePath, text, 'utf8');
     return { saved: true };
+  },
+  // The firm word list. Its words never go into a log: only how many.
+  firmList: async () => firmView(),
+  addFirmWords: async ({ text }) => {
+    const more = parseWords(text);
+    if (!more.length) throw new Error('Type a word or name to add (at least two letters).');
+    return saveFirm(mergeWords(await currentFirmWords(), more));
+  },
+  removeFirmWord: async ({ word }) => saveFirm((await currentFirmWords()).filter((w) => w.toLowerCase() !== String(word || '').toLowerCase())),
+  importFirmList: async () => {
+    const file = testPicks ? testPicks.shift() : (await dialog.showOpenDialog(win, { title: 'Choose a text file, one word or name per line', properties: ['openFile'], filters: [{ name: 'Text', extensions: ['txt'] }] })).filePaths[0];
+    if (!file) return { ...(await firmView()), imported: null };
+    const before = await currentFirmWords();
+    const more = parseWords(await readFile(file, 'utf8'));
+    const view = await saveFirm(mergeWords(before, more));
+    return { ...view, imported: { read: more.length, added: view.count - before.length } };
   },
   closeMatter: async () => { await matter?.close(); matter = null; return {}; },
 };

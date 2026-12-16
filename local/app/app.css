@@ -1054,6 +1054,39 @@ progress.thin { height: 4px; }
   .files-table tbody tr:hover { background: var(--hover); }
 }
 
+/* ---- Confirm what is hidden: one card per group, big tick targets. ---- */
+.cgroup { background: var(--sheet); border: 1px solid var(--rule); border-left: 4px solid var(--warn-line); border-radius: var(--r-md); padding: var(--sp-3) var(--sp-4); margin-bottom: var(--sp-4); box-shadow: var(--sh-1); }
+.cgroup.is-confirmed { border-left-color: var(--ok); }
+.cg-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--sp-2) var(--sp-4); }
+.cg-tick { display: flex; align-items: center; gap: var(--sp-3); min-height: 44px; padding: 4px var(--sp-2) 4px 0; cursor: pointer; flex: 1; min-width: 240px; }
+.cg-tick input[type=checkbox] { width: 26px; height: 26px; margin: 0; border-width: 2px; border-radius: 6px; }
+.cg-tick input[type=checkbox]:checked::after { width: 15px; height: 15px; }
+.cg-title { font: 640 var(--fs-h3)/1.3 var(--font-sans); color: var(--ink); }
+.cg-n { font-size: var(--fs-small); color: var(--muted); }
+.cg-state { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); }
+.cg-values { list-style: none; margin: var(--sp-2) 0 0; padding: 0; border-top: 1px solid var(--rule); }
+.cg-values li { border-bottom: 1px solid var(--rule); }
+.cg-value { display: flex; align-items: center; gap: var(--sp-3); min-height: 40px; padding: 4px 0 4px 4px; cursor: pointer; }
+.cg-value:hover { background: var(--hover); }
+.cg-value input[type=checkbox] { width: 20px; height: 20px; margin: 0; }
+.cg-v { flex: 1; display: grid; gap: 1px; font-family: var(--font-serif); overflow-wrap: anywhere; }
+.cg-forms { font: var(--fs-micro)/1.4 var(--font-sans); color: var(--muted); }
+.cg-where { font-size: var(--fs-micro); color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.cg-add { display: flex; flex-wrap: wrap; gap: var(--sp-2); align-items: center; margin-top: var(--sp-3); }
+.cg-add label { font-weight: 620; font-size: var(--fs-small); color: var(--ink); white-space: nowrap; }
+.cg-add input { flex: 1; min-width: 180px; }
+
+/* "Hide anything unusual" on the setup screen */
+.unusual-opt { margin-top: var(--sp-3); }
+.unusual-opt p { margin: 2px 0 0 30px; max-width: 70ch; }
+
+/* Firm word list */
+.firm-add { display: flex; flex-wrap: wrap; gap: var(--sp-2); align-items: center; margin: var(--sp-2) 0; }
+.firm-add input { flex: 1; min-width: 200px; }
+.firm-words { list-style: none; margin: 0 0 var(--sp-4); padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 4px var(--sp-3); }
+.firm-words li { display: flex; justify-content: space-between; align-items: center; gap: var(--sp-2); min-height: 36px; padding: 2px var(--sp-2); border-bottom: 1px solid var(--rule); }
+.firm-w { overflow-wrap: anywhere; color: var(--ink); }
+
 /* ================================================================ 6 PRINT */
 
 @media print {

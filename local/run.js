@@ -123,7 +123,7 @@ const STATUS_WORDS = { cloaked: 'cloaked', manual: 'needs manual check', partial
  * @param onCloudOnly called with the list of not-yet-downloaded files; return
  *                    true to download and include them
  */
-export async function cloakFolder({ folder = null, files: chosen = null, outDir, options = {}, user = os.userInfo().username, onProgress = () => {}, onCloudOnly = async () => false, logFile, matter = new Matter({ options }), session = null, write = true, concurrency, detectStubs = null, source = null }) {
+export async function cloakFolder({ folder = null, files: chosen = null, outDir, options = {}, user = os.userInfo().username, onProgress = () => {}, onCloudOnly = async () => false, logFile, matter = new Matter({ options }), session = null, write = true, concurrency, detectStubs = null, source = null, firmWords = [] }) {
   const started = Date.now();
   const timing = {};
   const lap = (name, t0) => { timing[name] = (Date.now() - t0) / 1000; };
@@ -218,9 +218,13 @@ export async function cloakFolder({ folder = null, files: chosen = null, outDir,
   const tReg = Date.now();
   matter.register(candidates);
   for (const f of readable) matter.learnDefinitions(whole(f));
+  // The firm word list, after the names found in the documents, so a name found there keeps its own tag.
+  const firmAdded = matter.addFirmWords(firmWords, files.map((f) => (f.parts.length ? whole(f) : nameText(f))));
   // Facts (dates, amounts, references) are numbered once the whole folder has been read.
   matter.facts.finalize();
   matter.facts.syncInto(matter.cloak);
+  // "Hide anything unusual" (off unless switched on): last, once everything else is known.
+  const unusualAdded = matter.hideUnusual(files.map((f) => (f.parts.length ? whole(f) : nameText(f))));
   lap('merging_variants', tReg);
   const tApply = Date.now();
 
@@ -252,7 +256,7 @@ export async function cloakFolder({ folder = null, files: chosen = null, outDir,
     await appendFile(logFile, `${JSON.stringify({ t: report.when, when: report.when_text, cloak_version: VERSION, by: user, action: 'cloak-folder', folder: folder ? sha256(folder).slice(0, 16) : null, individual_files: extra.length || undefined, ...report.totals, seconds })}\n`, 'utf8');
   }
 
-  return { matter, files, report, seconds, timing, outDir, total, cached: onDisk.filter((f) => f.fromCache).length };
+  return { matter, files, report, seconds, timing, outDir, total, cached: onDisk.filter((f) => f.fromCache).length, firmAdded, unusualAdded };
 }
 
 export const nameText = (f) => f.rel.replace(/\.[A-Za-z0-9]{1,5}(?=\/|$)/g, '').replace(/[_/\\]+/g, ' ');

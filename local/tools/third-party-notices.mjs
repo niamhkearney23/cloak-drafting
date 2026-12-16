@@ -27,7 +27,9 @@ import { fileURLToPath } from 'node:url';
 
 const local = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const OUT = path.join(local, 'THIRD-PARTY-NOTICES.txt');
-const LICENCE_FILE = /^(?:licen[cs]e|copying|notice)(?:[._-].*)?$/i;
+// "Copyright" is the notice file of word-list data (SCOWL, in wordlist-english).
+const LICENCE_FILE = /^(?:licen[cs]e|copying|notice|copyright)(?:[._-].*)?$/i;
+const ownLicence = (rel) => !/^copyright/i.test(path.basename(rel));
 
 // Shipped packages whose files are left out of the installer on purpose
 // (package.json "build.files"). pdf.js only reads its standard fonts when it
@@ -314,7 +316,8 @@ export function buildNotices() {
       body.push('', `--- ${rel} ---`, seen.has(key) ? `(Same text as ${seen.get(key)}.)` : text);
       if (!seen.has(key)) seen.set(key, `${rel} of ${name}`);
     }
-    if (!files.length) {
+    // A package with only a data notice ("Copyright") still gets its own licence text below.
+    if (!files.some(ownLicence)) {
       const parent = name.match(/^(@napi-rs\/canvas)-/);
       if (parent) {
         body.push('', `This package has no licence file of its own. It is the compiled part of ${parent[1]}, from the same project under the same licence: see ${parent[1]} above.`);

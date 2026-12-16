@@ -89,6 +89,7 @@ function refusal(result) {
 /** The exact text found at each place of a finding. */
 const surfaces = (group) => [...new Set(group.places.map((p) => p.excerpt.slice(p.mark[0], p.mark[1])).filter(Boolean))];
 
+const andList = (list) => (list.length < 2 ? list.join('') : `${list.slice(0, -1).join(', ')} and ${list[list.length - 1]}`);
 const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const wholeWord = (w) => new RegExp(`(?<![\\p{L}\\p{N}_])${escapeRe(w)}(?![\\p{L}\\p{N}_])`, 'u');
 /** Whole words, exactly as written, outside tags, replaced by their tag. */
@@ -175,15 +176,16 @@ class Session {
    * and whether this matter holds made-up test documents only. The names are
    * kept in the encrypted key, never in the log.
    */
-  async setSetup({ client, others, testMatter } = {}) {
+  async setSetup({ client, others, address, ids, testMatter } = {}) {
     const m = this.matter;
-    const next = { client: String(client ?? m.setup.client ?? ''), others: String(others ?? m.setup.others ?? '') };
-    const changed = next.client !== m.setup.client || next.others !== m.setup.others;
+    const next = { client: String(client ?? m.setup.client ?? ''), others: String(others ?? m.setup.others ?? ''), address: String(address ?? m.setup.address ?? ''), ids: String(ids ?? m.setup.ids ?? '') };
+    const changed = ['client', 'others', 'address', 'ids'].some((k) => next[k] !== (m.setup[k] ?? ''));
     m.setup = next;
     if (testMatter !== undefined) this.testMatter = !!testMatter;
     if (changed) this.review.complete = null;
     await this.save();
-    await this.log('setup-changed', { client_set: !!next.client.trim(), other_parties: next.others.split('\n').filter((l) => l.trim()).length, test_matter: this.testMatter });
+    const count = (t) => t.split(/[;\n]/).filter((l) => l.trim()).length;
+    await this.log('setup-changed', { client_set: !!next.client.trim(), other_parties: next.others.split('\n').filter((l) => l.trim()).length, client_address_forms: count(next.address), client_id_forms: count(next.ids), test_matter: this.testMatter });
   }
 
   /**
@@ -229,7 +231,8 @@ class Session {
     for (const f of run.files) if (f.hideNonLatin) renderFile(this.matter, f);
     this.applyExactHides();
     await this.save();
-    await this.log('cloak-folder', { ...run.report.totals, seconds: run.seconds });
+    // Only how many: the firm word list is never written to a log.
+    await this.log('cloak-folder', { ...run.report.totals, seconds: run.seconds, firm_words: rest.firmWords?.length ? { in_list: rest.firmWords.length, added: run.firmAdded } : undefined, hidden_as_unusual: this.matter.options.unusual ? run.unusualAdded : undefined });
     return run;
   }
 
@@ -291,6 +294,7 @@ class Session {
     if (this.chronology) {
       const text = this.chronology.document({ forExport: true });
       this.matter.register(this.matter.learn(text, { count: false }));
+      this.matter.hideUnusual([text]);
     }
     this.matter.facts.finalize();
     this.matter.facts.syncInto(this.matter.cloak);
@@ -305,11 +309,17 @@ class Session {
     this.applyExactHides();
   }
 
+  /** The files the review screen looks at: every file of the run, and the chronology. */
+  reviewFiles() {
+    const files = this.run?.files || [];
+    return this.chronologyFile ? [...files, this.chronologyFile] : files;
+  }
+
   /** What the review screen shows. Real values: this never leaves the machine. */
   reviewData() {
     const files = this.run?.files || [];
     // Words in the chronology that still look like names need a decision too.
-    const data = review.reviewData(this.matter, this.chronologyFile ? [...files, this.chronologyFile] : files);
+    const data = review.reviewData(this.matter, this.reviewFiles());
     const waiting = files.filter((f) => f.status === 'manual' && !f.approved);
     const blockers = [];
     if (data.unsure.length) blockers.push(`${data.unsure.length} word(s) the tool is not sure about still need a decision.`);
@@ -329,7 +339,35 @@ class Session {
       complete: this.review.complete && { ...this.review.complete, whenText: formatDate(this.review.complete.when) },
       source: this.run?.source?.real || null,
       doubleCheck: this.checkBrief(),
+      confirm: this.confirmView(data.terms),
     };
+  }
+
+  // ------------------------------------------------------------ "Confirm what is hidden"
+  //
+  // The last step before export: everything that will be hidden, by group. A
+  // person ticks each group. The tick is kept with a fingerprint of the group,
+  // so a value added or taken off later (on the review screen, in this step or
+  // by the double check) takes that group's tick away, and only that group's.
+
+  /** The groups and their ticks. Real values: this never leaves the machine. */
+  confirmView(terms = review.reviewData(this.matter, this.reviewFiles()).terms) {
+    const groups = review.hiddenGroups(terms, this.review.confirmed || {}).map((g) => ({ ...g, confirmed: g.confirmed && { ...g.confirmed, whenText: formatDate(g.confirmed.when) } }));
+    const waiting = groups.filter((g) => !g.confirmed);
+    return { groups, toConfirm: waiting.length, waiting: waiting.map((g) => g.label), allConfirmed: !!this.run && !waiting.length };
+  }
+
+  /** A person ticks (or unticks) one group. The log records the group and how many values, never a value. */
+  async confirmHidden(group, confirmed = true) {
+    if (!this.run) throw new Error(NOT_CLOAKED);
+    const g = this.confirmView().groups.find((x) => x.id === group);
+    if (!g) throw new Error('That group has nothing hidden in it any more. Look at the list again.');
+    const ticks = (this.review.confirmed ||= {});
+    if (confirmed) ticks[group] = { by: this.user, when: new Date().toISOString(), sig: g.sig };
+    else delete ticks[group];
+    await this.save();
+    await this.log(confirmed ? 'hidden-group-confirmed' : 'hidden-group-unticked', { group, values: g.values.length, places: g.places });
+    return this.reviewData();
   }
 
   /** One change from the review screen, applied across all files. */
@@ -550,6 +588,12 @@ class Session {
       const c = checked.result.counts;
       await this.log('export-refused', { reason: 'double check', still_to_decide: c.undecided, files: c.filesFailing });
       throw Object.assign(new Error(refusal(checked.result)), { code: 'DOUBLE_CHECK', counts: c });
+    }
+    // What is hidden must have been confirmed by a person, group by group, as it is now.
+    const confirm = this.confirmView();
+    if (confirm.toConfirm) {
+      await this.log('export-refused', { reason: 'not confirmed', groups: confirm.toConfirm });
+      throw Object.assign(new Error(`Confirm what is hidden first. ${andList(confirm.waiting)} ${confirm.toConfirm === 1 ? 'is' : 'are'} not ticked yet. Open the Confirm tab, check each group and tick it. Nothing was exported.`), { code: 'CONFIRM_HIDDEN', waiting: confirm.waiting });
     }
     const { plan, report, marker, result } = checked;
     const written = await writeOutput(outDir, [...plan.files, ...plan.extra], report, marker, MARKER_NAME, (f) => plan.extra.includes(f) || plan.allowed(f));

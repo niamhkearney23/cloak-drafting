@@ -14,6 +14,7 @@
 //   {{PERSON_1.ALT2}} another spelling of the full name
 
 import { Facts } from './facts.js';
+import { findUnusual } from './unusual.js';
 import { createRequire } from 'node:module';
 import { CHINESE_SURNAMES, AMBIGUOUS, NAME_WORDS, GENERIC_PARTS, GENERIC_TITLES, HONOURS, NOT_NAMES, KIN_TITLES, BIRTH_ORDER, ORDINARY, AFTER_NAME, DETERMINERS, LABEL_WORDS, ROLE_NOUNS, PERSON_HEADERS } from './names.js';
 
@@ -837,6 +838,11 @@ const INITIALS_PLACE = new RegExp(String.raw`(^|\n)([ \t]*)(\p{Lu}{2,3})(?=[ \t]
 
 export { Cloak, TOKEN_RE, norm, isStop };
 
+// How a value from the firm word list is marked in the key (shown on the review screen).
+export const FIRM_KIND = 'firm word list';
+// How a value hidden by "Hide anything unusual" is marked in the key.
+export const UNUSUAL_KIND = 'hidden as unusual';
+
 export class Matter {
   constructor({ options = {}, key = null } = {}) {
     // level: 'standard' hides identifiers only; 'strict' also blurs facts (dates,
@@ -856,7 +862,7 @@ export class Matter {
     this.coWordIdx = null;       // the same for companies
     this.keep = [];              // values a reviewer said are not confidential
     this.safeWords = [];         // "not sure" words a reviewer marked as fine
-    this.setup = { client: '', others: '' }; // typed at setup
+    this.setup = { client: '', others: '', address: '', ids: '' }; // typed at setup
     this.roles = {};             // roles a reviewer wrote for the context sheet: tag -> { roles, relationships }
     this.seen = { files: 0, lower: new Map(), lowerFiles: new Map(), cap: new Map(), last: new Map() }; // how words are written in this folder (not saved)
   }
@@ -925,6 +931,84 @@ export class Matter {
         added.push(base);
       }
     }
+    // The client's address and IC or passport numbers, every form separated by ";". Each form is hidden as written;
+    // forms of the same address or number share one tag.
+    const forms = (text) => String(text || '').split(/[;\n]/).map((f) => norm(f)).filter((f) => f.length >= 2);
+    for (const f of forms(setup?.address)) {
+      const base = this.addId('ADDRESS', f.replace(/[,.\s]+$/, '')).split('.')[0];
+      if (!this.kinds.has(base)) this.kinds.set(base, "the client's address (typed at setup)");
+      added.push(base);
+    }
+    for (const f of forms(setup?.ids)) {
+      const mykad = /^(\d{6})[-\s]?(\d{2})[-\s]?(\d{4})$/.exec(f);
+      const base = this.addId(mykad ? 'NRIC' : 'PASSPORT', f).split('.')[0];
+      // A MyKad number is written with dashes, with spaces or with neither: each way is hidden.
+      if (mykad) for (const v of [`${mykad[1]}-${mykad[2]}-${mykad[3]}`, `${mykad[1]}${mykad[2]}${mykad[3]}`, `${mykad[1]} ${mykad[2]} ${mykad[3]}`]) this.addId('NRIC', v);
+      if (!this.kinds.has(base)) this.kinds.set(base, "the client's IC or passport number (typed at setup)");
+      added.push(base);
+    }
+    return added;
+  }
+
+  /**
+   * The firm word list: words and names the firm always hides. Each one that
+   * appears in `texts` as a whole word and that this matter does
+   * not already hide, or was told to leave alone, is hidden as written in the
+   * list. Words that are in none of the documents are not put in the key.
+   * Returns how many were added.
+   */
+  addFirmWords(words = [], texts = []) {
+    if (!words.length) return 0;
+    const all = texts.join('\n');
+    const lower = all.toLowerCase();
+    const kept = new Set(this.keep.map((k) => k.toLowerCase()));
+    let added = 0;
+    for (const raw of words) {
+      const w = norm(raw);
+      const low = w.toLowerCase();
+      if (w.length < 2 || kept.has(low) || this.cloak.byValue.has(low) || !lower.includes(low)) continue;
+      // As when it is hidden: a word typed with capitals ("Rose") is not the same word all in small letters ("rose").
+      const found = all.match(new RegExp(`(?<![\\p{L}\\p{N}_])${escapeRe(w).replace(/\\? /g, '\\s+')}(?![\\p{L}\\p{N}_])`, 'giu')) || [];
+      if (!found.some((f) => w === low || f !== f.toLowerCase())) continue;
+      const token = this.cloak.register(this.cloak.nextToken('TERM'), w);
+      this.kinds.set(token.split('.')[0], FIRM_KIND);
+      added++;
+    }
+    if (added) this.resetIndexes();
+    return added;
+  }
+
+  /**
+   * "Hide anything unusual" (options.unusual, off unless switched on): after
+   * everything else is known, each text is cloaked with the key as it stands
+   * and what is left is looked at again. Every capitalised or ALL-CAPS word
+   * that is not an ordinary English or Malay word, legal term or title, every
+   * number, web address and email is hidden as well (unusual.js). Values a
+   * reviewer said are not confidential, words marked as fine, and numbers that
+   * also sit in a legal provision kept readable ("section 12") are left.
+   * Returns how many values were added.
+   */
+  hideUnusual(texts = []) {
+    if (!this.options.unusual) return 0;
+    const skip = new Set([...this.keep, ...this.safeWords].map((w) => w.toLowerCase()));
+    const inKept = new Set();
+    const found = new Map();
+    for (const text of texts) {
+      let out = this.apply(String(text || ''));
+      for (const value of this.keep) out = out.replace(new RegExp(`(?<![\\p{L}\\p{N}_])${escapeRe(value).replace(/\s+/g, '\\s+')}(?![\\p{L}\\p{N}_])`, 'giu'), ' ');
+      // What stays readable on purpose (legal provisions, and dates and amounts where they are kept) is not looked at.
+      for (const k of KEEP) out = out.replace(k.re, (m) => { for (const n of m.match(/\d[\d,.]*/g) || []) inKept.add(n); return ' '; });
+      for (const u of findUnusual(out.replace(TOKEN_RE, ' '))) if (!found.has(u.value.toLowerCase())) found.set(u.value.toLowerCase(), u);
+    }
+    let added = 0;
+    for (const [low, u] of found) {
+      if (skip.has(low) || this.cloak.byValue.has(low) || (u.kind === 'NUMBER' && inKept.has(u.value))) continue;
+      const token = u.kind === 'WORD' ? this.cloak.register(this.cloak.nextToken('WORD'), u.value) : this.addId(u.kind, u.value);
+      const base = token.split('.')[0];
+      if (!this.kinds.has(base)) this.kinds.set(base, UNUSUAL_KIND);
+      added++;
+    }
+    if (added) this.resetIndexes();
     return added;
   }
 
@@ -1211,7 +1295,8 @@ export class Matter {
     }
     for (const k of KEEP) {
       out = out.replace(k.re, (m) => {
-        if (this.options[k.option]) return `{{${this.addId(k.type, m)}}}`;
+        // "Hide anything unusual" hides every date and amount in a Standard matter too (in Strict the facts layer does).
+        if (this.options[k.option] || (this.options.unusual && this.options.level !== 'strict' && k.type !== 'PROVISION')) return `{{${this.addId(k.type, m)}}}`;
         kept.push(m);
         return SENTINEL(kept.length - 1);
       });
@@ -1534,7 +1619,7 @@ export class Matter {
     m.safeWords = state.safeWords || [];
     if (state.facts) m.facts = Facts.fromState(state.facts);
     m.roles = state.roles || {};
-    m.setup = state.setup || { client: '', others: '' };
+    m.setup = { client: '', others: '', address: '', ids: '', ...state.setup };
     return m;
   }
 }
