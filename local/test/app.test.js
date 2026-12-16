@@ -224,6 +224,20 @@ test('the app: one window, from folder to reviewed export', { skip: noDisplay &&
     assert.equal(report.double_check.hidden_during_the_double_check, 1);
     assert.ok(names.includes('REVIEWED-AND-DOUBLE-CHECKED.txt'));
     assert.match(await page.textContent('#exported'), /Double-checked by Reviewer Example/);
+    // The local connector (feature 6): the export is noted in Cloak's data folder, and Claude Desktop, started on
+    // Cloak's connector, can read exactly these 20 copies, and nothing real.
+    const claudeId = (await page.textContent('#exported-claude')).match(/matter-[0-9a-f]{12}/)[0];
+    const { startConnector } = await import('./connector-client.js');
+    const conn = startConnector({ dataDir: path.join(root, 'userdata') });
+    try {
+      await conn.initialize();
+      assert.match((await conn.call('list_matters')).text, new RegExp(`${claudeId}: 20 files`));
+      const folder = await conn.call('get_cloaked_folder', { matter: claudeId });
+      assert.equal(folder.isError, false, folder.text);
+      for (const n of names.filter((x) => x.endsWith('.cloaked.txt'))) assert.ok(folder.text.includes(`===== ${n} =====\n${await readFile(path.join(out, n), 'utf8')}`), n);
+      for (const v of REAL_VALUES) assert.ok(!new RegExp(`(?<![\\p{L}\\p{N}])${escapeRe(v)}(?![\\p{L}\\p{N}])`, 'iu').test(conn.raw.join('\n')), `${v} from the connector`);
+      assert.ok(!conn.raw.join('\n').includes(out) && !conn.raw.join('\n').includes(matter), 'no folder path from the connector');
+    } finally { await conn.close(); }
     // The log has the decisions as counts, never the words.
     const log = await readFile(path.join(matter, 'log.jsonl'), 'utf8');
     assert.match(log, /"action":"double-check-hide"/);

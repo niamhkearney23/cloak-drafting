@@ -164,7 +164,7 @@
         <p class="alt-choose"><button class="link" id="go-files" type="button">Or choose individual files</button></p>
         <p class="drop-hint small muted" id="drop-hint">Drop documents here</p></div>
       <div class="reveal r4 quiet">
-        <p class="quiet-links"><button class="link" id="go-restore" type="button">Restore a draft</button><span class="sep"></span><button class="link" id="go-sample" data-go-sample type="button">Try a sample matter</button><span class="sep"></span><button class="link" data-help="how" type="button">Help</button><span class="sep"></span><button class="link" id="go-licence" type="button">Licence</button></p>
+        <p class="quiet-links"><button class="link" id="go-restore" type="button">Restore a draft</button><span class="sep"></span><button class="link" id="go-sample" data-go-sample type="button">Try a sample matter</button><span class="sep"></span><button class="link" data-help="how" type="button">Help</button><span class="sep"></span><button class="link" id="go-licence" type="button">Licence</button><span class="sep"></span><button class="link" id="go-claude" type="button">Claude Desktop</button></p>
         <p class="signed help-links">Signed in as <b>${esc(state.info.who)}</b><span class="sep"></span><button class="link" id="change-name" type="button">Change name</button><span class="sep"></span><button class="link" data-help="data" type="button">Your data</button><span class="sep"></span><button class="link" data-help="about" type="button">About</button></p>
       </div>
     </div>`);
@@ -173,6 +173,7 @@
     on('#go-restore', 'click', () => restoreStart());
     on('#change-name', 'click', () => nameScreen());
     on('#go-licence', 'click', () => licenceScreen());
+    on('#go-claude', 'click', () => connectorScreen());
   }
 
   // ---------------------------------------------------------------- setup
@@ -594,7 +595,7 @@
         ${tab('unsure', 'Not sure', d.unsure.length, true)}${tab('joined', 'Joined names', joined, true)}${tab('terms', 'Everything replaced', d.terms.length, false, 'Replaced')}${d.facts?.length ? tab('facts', 'Hidden facts', d.facts.length, false, 'Facts') : ''}${tab('chrono', 'Chronology', state.chrono ? state.chrono.dated : '')}${tab('files', 'Files', d.files.length)}${tab('check', 'Double check', d.doubleCheck?.ran ? d.doubleCheck.counts.undecided : '', true)}
       </div>
       <div id="panel"></div>
-      ${state.exported ? `<div class="msg ok" id="exported" role="status">${plural(state.exported.written.length, 'cloaked copy', 'cloaked copies')} written to <b>${esc(state.exported.outDir)}</b>.${state.exported.heldBack ? ` ${plural(state.exported.heldBack, 'file was', 'files were')} held back.` : ''} ${esc(state.exported.doubleCheck?.statement || '')}</div>` : ''}
+      ${state.exported ? `<div class="msg ok" id="exported" role="status">${plural(state.exported.written.length, 'cloaked copy', 'cloaked copies')} written to <b>${esc(state.exported.outDir)}</b>.${state.exported.heldBack ? ` ${plural(state.exported.heldBack, 'file was', 'files were')} held back.` : ''} ${esc(state.exported.doubleCheck?.statement || '')}${state.exported.connector?.id ? ` <span id="exported-claude">Claude Desktop, if connected, sees this export as <b class="mono">${esc(state.exported.connector.id)}</b>.</span>` : ''}</div>` : ''}
       ${finishBar(d, willExport, blocked)}
     </div>`);
     on('.tab', 'click', (e) => { state.tab = e.currentTarget.dataset.tab; review(); });
@@ -1511,6 +1512,7 @@
       <table><tbody>
         <tr><td>Your full name</td><td>In ${code('profile.json')} in Cloak's own folder${p.appData ? `: ${path(p.appData)}` : ''}. Not encrypted.</td></tr>
         <tr><td>Remembered passwords</td><td>Only if you tick "Remember the password on this computer". Kept in ${code('remembered.json')} in the same folder, locked by Windows or macOS for your login.</td></tr>
+        <tr><td>Exports Claude Desktop may read</td><td>In ${code('connector/exports.json')} in the same folder: for each matter's newest export, the export folder, who reviewed and double-checked it and when, and a fingerprint of each file. No names or text from the documents. Not encrypted.</td></tr>
         <tr><td>Which tips you closed</td><td>In the window's own storage, in the same folder.</td></tr>
         <tr><td>OCR language data</td><td>Copied from the app to ${p.ocrData ? path(p.ocrData) : 'a temporary folder'}. Language data only, no documents.</td></tr>
       </tbody></table></details>
@@ -1520,6 +1522,7 @@
         <li><b>Cloaked copies</b> and their report are plain text in the folder you export to. They hold tags, not real details, and are not encrypted: they are meant to go to the AI tool.</li>
         <li><b>Restored drafts</b> that you save hold the real details again, and are <b>not encrypted</b>. Keep them with the matter's other documents.</li>
         <li><b>Support files</b> are saved where you choose and never sent by Cloak.</li>
+        <li><b>Claude Desktop's settings file</b> is changed only if you press Connect on the Claude Desktop screen: Cloak adds its own entry and copies the old file first.</li>
       </ul></details>
       <details class="more"><summary>What Cloak cannot protect</summary>
       <ul>
@@ -1676,6 +1679,65 @@
       const yes = await confirmDialog({ title: 'Remove the licence?', small: true, body: 'Cloak goes back to being an evaluation copy for you on this computer: cloaked copies can then be exported only from test matters. Restoring drafts keeps working.', notes: [{ icon: 'info', html: 'The licence stays valid. You can add it again from the licence file.' }], yes: 'Remove the licence' });
       if (!yes) return;
       try { await call('removeLicence'); licenceScreen(null, 'The licence was removed from this computer.'); } catch (err) { licenceScreen(err.message); }
+    });
+  }
+
+  // ---------------------------------------------------------- Claude Desktop (feature 6)
+  // The local connector: Claude Desktop on this computer reads the exported cloaked copies, nothing else.
+  // Cloak changes Claude Desktop's settings file only after the person has seen the entry and said yes.
+
+  async function connectorScreen(error, note) {
+    let v = null;
+    try { v = await call('connector'); } catch (err) { error = error || err.message; }
+    const supported = !!v?.supported;
+    const connected = !!v?.connected;
+    const list = v?.exports || [];
+    const rows = list.map((x) => `<tr><td class="mono">${esc(x.id)}${v.openMatter === x.id ? ' <span class="chip kind">This matter</span>' : ''}</td><td>${esc(x.exportedText)}</td><td>${plural(x.files, 'file', 'files')}${x.testMatter ? ' <span class="chip kind">Test documents</span>' : ''}</td><td class="small muted">${esc(x.folder)}</td><td><button class="link" type="button" data-forget="${esc(x.id)}">Stop sharing</button></td></tr>`).join('');
+    show(`<div class="narrow has-finish">
+      <div class="stage-body">
+      <p class="where"><b>Claude Desktop.</b> <span class="then">${connected ? (v.upToDate ? 'Connected. Nothing to do.' : 'Connected to an older copy of Cloak: connect again.') : 'Optional: let Claude Desktop read your cloaked copies.'}</span></p>
+      <h1>Connect Claude Desktop</h1>
+      ${lead('Claude Desktop on this computer can then read the cloaked copies you have exported, without you copying and pasting them.')}
+      ${error ? message(error) : ''}${note ? message(note, 'ok') : ''}
+      <div class="card" id="claude-sees">
+        <h2 class="h-minor">What Claude can see</h2>
+        <ul class="consequences">
+          <li>${icon('check')}<span>Only the cloaked copies Cloak exported after the review was finished and the double check passed. Names and numbers show as tags such as ${tagHtml('PERSON_1')}.</span></li>
+          <li>${icon('check')}<span>Only while each copy is exactly as exported. A copy changed afterwards, or a file added to the folder, is refused.</span></li>
+          <li>${icon('lock')}<span>Never the matter key, the real names, the original documents, or anything else on this computer. Claude cannot put the real names back: that stays in Cloak (Restore a draft).</span></li>
+          <li>${icon('shield')}<span>Nothing goes online from Cloak. Claude Desktop starts Cloak's connector on this computer and talks to it directly. What Claude then sends to Anthropic is the cloaked text, as when you paste it.</span></li>
+          ${v && !v.licensed ? `<li>${icon('info')}<span>This is an evaluation copy, so Claude can read test matters only, just as only test matters can be exported.</span></li>` : ''}
+        </ul>
+      </div>
+      ${!v ? '' : !supported ? message('Claude Desktop is made for Windows and Mac only, so there is nothing to connect on this computer.', 'warn') : `
+      <div class="card result ${connected && v.upToDate ? 'is-pass' : 'is-todo'}" id="claude-status">
+        <h2 class="result-line">${connected ? (v.upToDate ? 'Connected' : 'Connected to an older copy of Cloak') : 'Not connected'}</h2>
+        ${v.problem ? `<div class="msg bad" role="alert" id="claude-problem">${esc(v.problem)}</div>` : ''}
+        <p class="small">${connected && v.upToDate ? 'Cloak\'s entry is in' : 'Pressing Connect writes this entry into'} Claude Desktop's settings file, <b class="ink">${esc(v.file)}</b>.${v.exists ? ` The file is copied first, and ${v.otherServers ? `the ${plural(v.otherServers, 'other connector', 'other connectors')} in it ${v.otherServers === 1 ? 'is' : 'are'} kept as ${v.otherServers === 1 ? 'it is' : 'they are'}` : 'everything else in it is kept'}.` : ' The file does not exist yet: Cloak creates it.'}</p>
+        <pre class="filetext" id="claude-entry">${esc(v.entryText)}</pre>
+        <p class="small muted">Then quit Claude Desktop completely and open it again. To take it out later, come back here and press Disconnect.</p>
+      </div>`}
+      <h2 class="h-minor">Exported matters Claude can read</h2>
+      ${list.length ? `<table class="self-test" id="claude-exports"><tbody>${rows}</tbody></table><p class="small muted">Claude sees each matter by its ID only, never by its name. The newest export of each matter is the one shared.</p>` : '<p class="small muted" id="claude-none">None yet. Export a matter after review and the double check, and it appears here.</p>'}
+      </div>
+      ${actionBar('', `<button class="btn" id="claude-back" type="button">Back</button>${supported && connected ? '<button class="btn" id="claude-disconnect" type="button">Disconnect</button>' : ''}${supported && !v.problem && !(connected && v.upToDate) ? `<button class="btn primary" id="claude-connect" type="button">${connected ? 'Connect again' : 'Connect Claude Desktop'}</button>` : ''}`)}
+    </div>`);
+    on('#claude-back', 'click', () => home());
+    on('#claude-connect', 'click', async () => {
+      const yes = await confirmDialog({ title: 'Change Claude Desktop\'s settings?', small: true, body: `Cloak adds the entry shown on this screen to <b>${esc(v.file)}</b>.`, notes: [{ icon: 'copy', html: v.exists ? 'The file is copied first, next to it. Other connectors and settings are kept.' : 'The file is created.' }, { icon: 'info', html: 'Then quit Claude Desktop completely and open it again.' }], yes: 'Connect' });
+      if (!yes) return;
+      try { const r = await call('connectClaude', { version: v.version }); connectorScreen(null, `Connected. ${r.backup ? `The old settings file was copied to ${r.backup}. ` : ''}Quit Claude Desktop completely and open it again.`); } catch (err) { connectorScreen(err.message); }
+    });
+    on('#claude-disconnect', 'click', async () => {
+      const yes = await confirmDialog({ title: 'Disconnect Claude Desktop?', small: true, body: 'Cloak takes its own entry out of Claude Desktop\'s settings file. Nothing else in the file changes.', notes: [{ icon: 'copy', html: 'The file is copied first, next to it.' }], yes: 'Disconnect' });
+      if (!yes) return;
+      try { const r = await call('disconnectClaude', { version: v.version }); connectorScreen(null, `${r.removed ? 'Disconnected.' : 'Cloak\'s entry was not in the file.'} ${r.backup ? `The old settings file was copied to ${r.backup}. ` : ''}Quit Claude Desktop completely and open it again.`); } catch (err) { connectorScreen(err.message); }
+    });
+    on('[data-forget]', 'click', async (e) => {
+      const id = e.currentTarget.dataset.forget;
+      const yes = await confirmDialog({ title: 'Stop sharing this matter?', small: true, body: `Claude Desktop will no longer be able to read <b>${esc(id)}</b>. The exported copies stay in their folder. Export the matter again to share it again.`, yes: 'Stop sharing' });
+      if (!yes) return;
+      try { await call('forgetExport', { id }); connectorScreen(null, `Claude Desktop can no longer read ${id}.`); } catch (err) { connectorScreen(err.message); }
     });
   }
 

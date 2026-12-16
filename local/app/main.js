@@ -18,9 +18,11 @@ import { formatDate } from '../dates.js';
 import { checkDraft } from '../draftcheck.js';
 import { extractFile } from '../extract.js';
 import { firstRunApi } from './firstrun.js';
-import { checkLicence, findLicence, keyFingerprint, licenceBlock, licenceFileText, licenceView, DEVELOPMENT_KEY_FINGERPRINT } from '../licence.js';
+import { checkLicence, findLicence, keyFingerprint, licenceBlock, licenceFileText, licenceView, machineLicenceFile, DEVELOPMENT_KEY_FINGERPRINT } from '../licence.js';
 import { LICENCE_PUBLIC_KEY } from '../licence-key.js';
 import { testHooksAllowed } from './testhooks.js';
+import { connectorMatterId, forgetExport, readRecords, recordExport } from '../connector-record.js';
+import { claudeConfigPath, connect as connectClaude, connectionStatus, connectorEntry, disconnect as disconnectClaude } from '../claude-config.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 
@@ -210,7 +212,9 @@ const api = {
   export: async ({ outDir, only }) => {
     const m = needMatter();
     m.licence = await loadLicence(); // an evaluation copy exports test matters only
-    return m.export({ outDir, only: only === 'chronology' ? 'chronology' : 'all' });
+    const { connector, ...done } = await m.export({ outDir, only: only === 'chronology' ? 'chronology' : 'all' });
+    // The local connector (feature 6) serves this export, and only while every file is exactly as written now.
+    try { await recordExport(app.getPath('userData'), connector); return { ...done, connector: { id: connector.id } }; } catch (err) { return { ...done, connector: { error: err.message } }; }
   },
 
   // The double check (feature 4): run it on what would be exported, show the last result, decide one finding.
@@ -278,11 +282,9 @@ function releaseMark() {
 const testHooks = testHooksAllowed({ isPackaged: app.isPackaged, defaultApp: process.defaultApp, appPath: app.getAppPath(), resourcesPath: process.resourcesPath, release: releaseMark() });
 
 const userLicenceFile = () => path.join(app.getPath('userData'), 'licence.txt');
-function machineLicenceFile() {
+function computerLicenceFile() {
   if (testHooks && process.env.CLOAK_TEST_USER_DATA) return path.join(process.env.CLOAK_TEST_USER_DATA, 'machine', 'licence.txt');
-  if (process.platform === 'win32') return path.join(process.env.ProgramData || 'C:\\ProgramData', 'Cloak', 'licence.txt');
-  if (process.platform === 'darwin') return '/Library/Application Support/Cloak/licence.txt';
-  return '/etc/cloak/licence.txt';
+  return machineLicenceFile();
 }
 // Tests run from the source folder may check licences with their own key. An installed copy never can, whatever
 // its program file is called or how it is started (Electron decides isPackaged from the file name alone).
@@ -290,7 +292,7 @@ const licenceKey = () => (testHooks && process.env.CLOAK_TEST_LICENCE_KEY) || LI
 let licence = null; // what the last check found
 
 async function loadLicence() {
-  licence = await findLicence({ files: [{ file: userLicenceFile(), where: 'user' }, { file: machineLicenceFile(), where: 'computer' }], publicKey: licenceKey() });
+  licence = await findLicence({ files: [{ file: userLicenceFile(), where: 'user' }, { file: computerLicenceFile(), where: 'computer' }], publicKey: licenceKey() });
   return licence;
 }
 const licenceInfo = () => ({ ...licenceView(licence), developmentKey: keyFingerprint(licenceKey()) === DEVELOPMENT_KEY_FINGERPRINT });
@@ -312,6 +314,29 @@ Object.assign(api, {
     return { text: licenceFileText(await readFile(file)) };
   },
   removeLicence: async () => { await rm(userLicenceFile(), { force: true }); await loadLicence(); return licenceInfo(); },
+});
+
+// ------------------------------------------------------------ Claude Desktop (feature 6)
+// The local connector: Claude Desktop on this computer starts Cloak's own program in Node mode on
+// connector-main.js and reads exported, reviewed and double-checked cloaked copies through a pipe.
+// Cloak writes its entry into Claude Desktop's settings file only when the person presses Connect.
+const claudeFile = () => (testHooks && process.env.CLOAK_TEST_CLAUDE_CONFIG) || claudeConfigPath();
+const ourEntry = () => connectorEntry({ execPath: process.execPath, entryPath: path.join(here, '..', 'connector-main.js'), dataDir: app.getPath('userData') });
+
+async function connectorView() {
+  let status;
+  try { status = await connectionStatus({ file: claudeFile(), entry: ourEntry() }); } catch (err) { status = { supported: true, file: claudeFile(), problem: err.message, entryText: JSON.stringify({ mcpServers: { cloak: ourEntry() } }, null, 2) }; }
+  const { matters } = await readRecords(app.getPath('userData'));
+  const exports = Object.values(matters).filter((r) => r && typeof r === 'object').sort((a, b) => String(b.exported).localeCompare(String(a.exported)))
+    .map((r) => ({ id: r.id, files: Array.isArray(r.files) ? r.files.length : 0, exportedText: formatDate(r.exported), testMatter: !!r.test_matter, folder: r.folder }));
+  return { ...status, exports, openMatter: matter ? connectorMatterId(matter.matterId) : null, licensed: (await loadLicence(), licenceInfo().licensed) };
+}
+
+Object.assign(api, {
+  connector: async () => connectorView(),
+  connectClaude: async ({ version }) => { const r = await connectClaude({ file: claudeFile(), entry: ourEntry(), version }); return { ...(await connectorView()), backup: r.backup }; },
+  disconnectClaude: async ({ version }) => { const r = await disconnectClaude({ file: claudeFile(), version }); return { ...(await connectorView()), backup: r.backup, removed: r.removed }; },
+  forgetExport: async ({ id }) => { await forgetExport(app.getPath('userData'), String(id || '')); return connectorView(); },
 });
 
 ipcMain.handle('cloak', async (event, name, args) => {
