@@ -1,8 +1,6 @@
-/* Loaded only when JavaScript is off: the letter is shown already cloaked, the turning sheet
-   shows what the AI sees, and the notes beside it say what each state is. */
-.rd::after{clip-path:none!important;color:var(--bar-ink)!important;transition:none!important}
-.switch{display:none!important}
-.legend{display:block!important}
-.tsheet .x::after{clip-path:none!important}
-.tsheet .ts-head .s0,.tsheet .ts-foot .s0{display:none!important}
-.tsheet .ts-head .s1,.tsheet .ts-foot .s1{display:inline!important}
+/* Loaded only when JavaScript is off. Every end state shows: the bar sits on her eyes with its tag,
+   the letter is readable at once, and the controls that need a script are hidden. */
+.see-sky,.sweep,.doc-side .side-btns,.doc-side .side-hint,.restore-row,.loader{display:none!important}
+.doc-zone{padding-top:6vh!important}
+.see-intro{min-height:0!important;padding-bottom:4vh!important}
+.tally-n::after{content:""}

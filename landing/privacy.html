@@ -5,55 +5,54 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Privacy | Cloak by Lawgistics</title>
 <meta name="robots" content="noindex">
-<meta name="color-scheme" content="light dark">
-<meta name="theme-color" content="#0E1430">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#10291D">
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="styles.css">
+<script src="boot.js"></script>
+<script src="main.js" defer></script>
 </head>
-<body>
+<body class="page">
+<div class="grain" aria-hidden="true"></div>
 <a class="skip" href="#main">Skip to content</a>
-<header class="hdr">
-  <div class="hdr-in">
-    <a class="brand" href="index.html" aria-label="Cloak by Lawgistics, home">
-      <svg class="mark" viewBox="0 0 100 100" aria-hidden="true" focusable="false"><path class="c" d="M79.1 25.6A38 38 0 1 0 79.1 74.4"/><rect class="b" x="47" y="44.5" width="44" height="11" rx="1.6"/></svg>
-      <span class="wm">Cloak <span class="by">by Lawgistics</span></span>
-    </a>
-    <a class="hdr-cta" href="index.html">Back to the page</a>
-  </div>
+<header class="hdr" id="hdr">
+  <a class="brand" href="index.html" aria-label="Cloak, home">
+    <svg class="mark" viewBox="0 0 100 100" aria-hidden="true" focusable="false"><path class="mark-c" d="M79.1 25.6A38 38 0 1 0 79.1 74.4"/><rect class="mark-b" x="47" y="44.5" width="44" height="11" rx="1"/></svg>
+    <span class="wm">Cloak</span>
+    <span class="brand-veil" aria-hidden="true"></span>
+  </a>
+  <nav class="nav" aria-label="Pages">
+    <a class="nl" href="index.html"><span>Home</span></a>
+    <a class="nl" href="privacy.html"><span>Privacy</span></a>
+    <a class="nl" href="terms.html"><span>Terms</span></a>
+  </nav>
+  <a class="hdr-cta" href="index.html#pilot">Request pilot access</a>
 </header>
 <main id="main" tabindex="-1">
-<section class="hero field legal-head" aria-labelledby="h1">
-  <div class="hero-in">
-    <div class="hero-copy">
-      <p class="eyebrow">Cloak by Lawgistics &middot; this website</p>
-      <h1 id="h1">Privacy</h1>
-      <p class="draft-flag">Draft, for review by an advocate</p>
-    </div>
-  </div>
+<section class="page-head" aria-labelledby="h1">
+  <p class="kicker"><span class="kn">Cloak</span> This website</p>
+  <h1 id="h1">Privacy</h1>
+  <p class="draft-flag">Draft, for review by an advocate</p>
 </section>
-<div class="clauses legal-body">
-<section class="clause" aria-label="Privacy">
-  <div class="ct prose">
-<p>This is a short draft and has not yet been reviewed by an advocate. It covers this website only.</p>
-<h2><span class="n" aria-hidden="true">1</span> What this website collects</h2>
+<article class="prose">
+<p class="note">This is a short draft and has not yet been reviewed by an advocate. It covers this website only.</p>
+<h2><span class="n" aria-hidden="true">I</span>What this website collects</h2>
 <p>Nothing. The site has no forms, no accounts, no cookies, no analytics and no advertising or tracking scripts. Its fonts, images and code are all served from the site itself, so your browser makes no requests to other companies when you read it.</p>
-<h2><span class="n" aria-hidden="true">2</span> Server logs</h2>
+<p>The page remembers, for the rest of your browser session only, that you have already seen its short loading screen, so it does not show it again. This note stays in your browser and is never sent to us.</p>
+<h2><span class="n" aria-hidden="true">II</span>Server logs</h2>
 <p>Whoever hosts the site (the hosting provider) may keep ordinary technical logs, such as the time of a visit and the address it came from. We do not use these logs to identify visitors. Check the hosting provider's own terms for how long they keep them.</p>
-<h2><span class="n" aria-hidden="true">3</span> If you email us</h2>
+<h2><span class="n" aria-hidden="true">III</span>If you email us</h2>
 <p>If you write to us, we receive what you send, including your email address. We use it to reply to you and for nothing else.</p>
-<h2><span class="n" aria-hidden="true">4</span> The Cloak app</h2>
+<h2><span class="n" aria-hidden="true">IV</span>The Cloak app</h2>
 <p>The Cloak desktop app is separate from this website. Its terms of use will be set out separately, as part of any pilot.</p>
-<h2><span class="n" aria-hidden="true">5</span> Changes</h2>
-<p>If this changes, we will update this page. Last drafted 15 December 2026.</p>
-  </div>
-</section>
-</div>
+<h2><span class="n" aria-hidden="true">V</span>Changes</h2>
+<p>If this changes, we will update this page. Last drafted 16 December 2026.</p>
+</article>
 </main>
 <footer class="foot">
-  <div class="foot-in">
-    <p class="foot-legal">Lawgistics. This page is not legal advice.</p>
-    <nav aria-label="Footer"><a href="privacy.html">Privacy</a> <a href="terms.html">Terms</a> <a href="index.html">Home</a></nav>
-  </div>
+  <p class="foot-sig">Designed to forget. <span>Built by Lawgistics.</span></p>
+  <nav class="foot-nav" aria-label="Footer"><a class="nl" href="privacy.html"><span>Privacy</span></a><a class="nl" href="terms.html"><span>Terms</span></a></nav>
+  <p class="foot-legal">Not legal advice.</p>
 </footer>
 </body>
 </html>
