@@ -760,3 +760,156 @@ test('matter settings: a new password, a new recovery code and an empty cache, f
     for (const s of secrets) assert.ok(!raw.includes(s), `a password or recovery code in ${path.relative(root, f)}`);
   }
 });
+
+test('select to hide in the document viewer: the button and the H key, the count, Undo, the refusals, and the double check started again', { skip: noDisplay && 'no display (run under xvfb-run)', timeout: 180000 }, async () => {
+  const { _electron: electron } = require('playwright-core');
+  const root = await mkdtemp(path.join(os.tmpdir(), 'cloak-app-hidesel-'));
+  const docs = path.join(root, 'documents');
+  const matter = path.join(root, 'matter');
+  await mkdir(docs);
+  await mkdir(matter);
+  // Made-up documents.
+  await writeFile(path.join(docs, 'letter.txt'), 'Dear Sirs,\n\nWe act for Encik Ahmad bin Ismail. Work on Project Halcyon starts in the spring.\nProject Halcyon is running late, and the lorry is parked at the old jetty.\n\nYours faithfully\n');
+  await writeFile(path.join(docs, 'minutes.txt'), 'Minutes of the meeting\n\nProject Halcyon was discussed again. Encik Ahmad bin Ismail attended.\n');
+  const app = await electron.launch({
+    executablePath: require('electron'),
+    args: [local, '--no-sandbox'],
+    env: { ...process.env, CLOAK_TEST_PICKS: JSON.stringify([docs, matter]), CLOAK_TEST_USER_DATA: path.join(root, 'userdata') },
+  });
+  try {
+    const page = await app.firstWindow();
+    const errors = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    page.on('console', (m) => { if (/Content Security Policy/i.test(m.text())) errors.push(m.text()); });
+    await page.waitForSelector('#full-name');
+    await page.fill('#full-name', 'Reviewer Example');
+    await page.click('#save-name');
+    await page.click('#go-cloak');
+    await page.waitForSelector('#folder-path');
+    await page.click('#understand');
+    await page.click('#pick-matter');
+    await page.waitForSelector('#m-create');
+    await page.fill('#m-name', 'Made-up matter');
+    await page.fill('#m-pw', 'a long test password');
+    await page.fill('#m-pw2', 'a long test password');
+    await page.click('#m-create');
+    await page.waitForSelector('#recovery-code');
+    await page.check('#wrote');
+    await page.click('#continue');
+    await page.fill('#client-name', 'Ahmad bin Ismail');
+    await page.click('#more-people summary');
+    await page.check('#test-matter');
+    await page.click('#start');
+    await page.waitForSelector('.tabs', { timeout: 120000 });
+
+    // Each "not sure" word is marked fine (Project Halcyon too: the reviewer then sees it should be hidden after all).
+    while (await page.locator('[data-fine]').count()) {
+      const n = await page.locator('[data-fine]').count();
+      await page.locator('[data-fine]').first().click();
+      await page.waitForFunction((k) => document.querySelectorAll('[data-fine]').length < k, n);
+    }
+
+    // Select text in the viewer. The text box holds the cloaked text character for character.
+    const select = (needle, { from = 0, to = needle.length } = {}) => page.evaluate(([n, a, b]) => {
+      const pre = document.getElementById('filetext');
+      const walk = document.createTreeWalker(pre, NodeFilter.SHOW_TEXT);
+      for (let t = walk.nextNode(); t; t = walk.nextNode()) {
+        const i = t.data.indexOf(n);
+        if (i < 0) continue;
+        const r = document.createRange();
+        r.setStart(t, i + a);
+        r.setEnd(t, i + b);
+        getSelection().removeAllRanges();
+        getSelection().addRange(r);
+        return true;
+      }
+      return false;
+    }, [needle, from, to]);
+    const selectInTag = () => page.evaluate(() => {
+      const t = [...document.querySelectorAll('#filetext .tag')][0].childNodes[1];
+      const r = document.createRange();
+      r.setStart(t, 1);
+      r.setEnd(t, 3);
+      getSelection().removeAllRanges();
+      getSelection().addRange(r);
+    });
+    const preText = () => page.textContent('#filetext');
+    const status = () => page.textContent('#hide-status');
+    const openViewer = async () => {
+      await page.click('[data-tab="files"]');
+      await page.locator('[data-view]').first().click();
+      await page.waitForSelector('#filetext');
+    };
+
+    await openViewer();
+    assert.match(await page.textContent('#hidesel-hint'), /Select it and press Hide this, or the H key/);
+    assert.equal(await page.isHidden('#hide-sel'), true, 'no button until something is selected');
+    // Part of a word is widened to the whole words: "ject Halcy" hides "Project Halcyon".
+    assert.ok(await select('Project Halcyon starts', { from: 3, to: 13 }));
+    await page.waitForSelector('#hide-sel:not([hidden])');
+    assert.match(await page.textContent('#hide-sel'), /Hide this\s*H/);
+    assert.equal(await page.getAttribute('#hide-sel', 'aria-keyshortcuts'), 'H');
+    assert.equal(await page.getAttribute('#hide-sel', 'aria-label'), 'Hide this: Project Halcyon', 'a screen reader hears the whole words that will be hidden');
+    await page.click('#hide-sel');
+    await page.waitForSelector('#hide-status .msg.ok');
+    assert.match(await status(), /Hidden in 3 places across 2 files as \{\{TERM_\d+\}\}: “Project Halcyon”\./);
+    assert.doesNotMatch(await preText(), /Project Halcyon/, 'the viewer shows it cloaked at once');
+    assert.match(await preText(), /Work on \{\{TERM_\d+\}\} starts/);
+    assert.equal(await page.getAttribute('#hide-status', 'role'), 'status', 'read out by a screen reader');
+
+    // Undo takes it back.
+    await page.click('#undo-hide');
+    await page.waitForSelector('#hide-status .msg.ok:has-text("Undone")');
+    assert.match(await status(), /“Project Halcyon” is showing again/);
+    assert.equal((await preText()).match(/Project Halcyon/g).length, 2);
+
+    // The H key does the same as the button.
+    await select('Project Halcyon');
+    await page.waitForSelector('#hide-sel:not([hidden])');
+    await page.keyboard.press('h');
+    await page.waitForSelector('#hide-status .msg.ok:has-text("Hidden in 3 places across 2 files")');
+    assert.doesNotMatch(await preText(), /Project Halcyon/);
+
+    // Refusals, in plain words; nothing changes and no tag is damaged.
+    const tagsBefore = (await preText()).match(/\{\{[^}]*\}\}/g);
+    const refusal = async (pick, re) => {
+      await pick();
+      await page.waitForSelector('#hide-sel:not([hidden])');
+      await page.keyboard.press('h');
+      await page.waitForFunction((src) => new RegExp(src).test(document.getElementById('hide-status').textContent), re.source);
+      assert.ok(await page.locator('#hide-status .msg.warn').count(), re.source);
+    };
+    await refusal(selectInTag, /part of a tag that is already hidden/);
+    await refusal(() => select('starts in', { from: 6, to: 7 }), /only spaces or punctuation/);
+    await refusal(() => select('at the old', { from: 0, to: 2 }), /too short to hide/);
+    await refusal(() => select('Sirs,\n\nWe act'), /more than one line/);
+    assert.deepEqual((await preText()).match(/\{\{[^}]*\}\}/g), tagsBefore);
+
+    // Close: the review behind shows the new term under Everything replaced.
+    await page.click('#close');
+    await page.click('[data-tab="terms"]');
+    await page.waitForSelector('#panel td b:text-is("Project Halcyon")');
+
+    // Finish the review and run the double check. Then a hide in the viewer takes both away: finish again, check again.
+    await page.click('#finish');
+    await page.waitForSelector('#run-check');
+    await page.click('#run-check');
+    await page.waitForSelector('#check-state:has-text("Double check passed")', { timeout: 60000 });
+    await openViewer();
+    await select('old jetty');
+    await page.waitForSelector('#hide-sel:not([hidden])');
+    await page.click('#hide-sel');
+    await page.waitForSelector('#hide-status .msg.ok');
+    assert.match(await status(), /Hidden in 1 place across 1 file/);
+    assert.match(await status(), /review is open again: finish it and run the double check again before export/);
+    await page.click('#close');
+    await page.waitForSelector('#finish');
+    assert.equal(await page.locator('#export, #run-check').count(), 0, 'no export and no double check until the review is finished again');
+    assert.doesNotMatch(await page.textContent('#finish-note'), /Double check passed/);
+    await page.click('#finish');
+    await page.waitForSelector('#check-state:has-text("Next: the double check")');
+    assert.deepEqual(errors, []);
+  } finally {
+    await app.close();
+  }
+});

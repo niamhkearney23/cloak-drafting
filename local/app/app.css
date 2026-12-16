@@ -588,6 +588,17 @@ select.merge { width: 132px; min-height: 30px; padding: 3px 28px 3px 10px; borde
 .viewer-head h2 { margin-bottom: 4px; overflow-wrap: anywhere; font-size: 20px; }
 .viewer-nav { display: inline-flex; gap: 6px; flex: none; }
 pre.filetext { white-space: pre-wrap; overflow-wrap: anywhere; background: var(--sheet); border: 1px solid var(--rule-strong); border-radius: var(--r-md); padding: 16px 18px; max-height: min(44vh, 380px); overflow: auto; margin: var(--sp-3) 0; font: 400 15.5px/1.7 var(--font-serif); color: var(--text); }
+/* Select to hide: the button sits under the end of the selection (its place is set from the script as --sel-x / --sel-y). */
+.filewrap { position: relative; }
+.filewrap pre.filetext:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.hidesel { position: absolute; left: var(--sel-x, 0); top: var(--sel-y, 0); z-index: 2; gap: 6px; background: var(--ink); border-color: var(--ink); color: var(--on-ink); box-shadow: var(--sh-2); white-space: nowrap; }
+.hidesel:hover:not(:disabled) { background: var(--ink); border-color: var(--ink); filter: brightness(1.18); }
+.hidesel .kbd { margin-left: 4px; padding: 1px 4px; font-size: 11px; color: var(--on-ink); background: transparent; border-color: currentColor; opacity: 0.75; }
+.hidesel-hint { margin: var(--sp-2) 0 0; }
+.hide-status:empty { display: none; }
+.hide-status .msg { display: flex; align-items: center; gap: 12px; }
+.hide-status .msg > span { flex: 1; }
+.hide-status .msg .btn { flex: none; }
 /* Help is a dialog with its own tabs. */
 .dialog.help { width: min(900px, 100%); height: min(720px, calc(100vh - 48px)); padding-top: var(--sp-3); }
 .help-head { position: sticky; top: calc(-1 * var(--sp-3)); z-index: 3; display: flex; justify-content: space-between; align-items: center; gap: var(--sp-3); padding: var(--sp-2) 0 0; margin-bottom: var(--sp-4); background: var(--sheet); border-bottom: 1px solid var(--rule-strong); }

@@ -835,8 +835,11 @@
     overlay.innerHTML = `<div class="dialog viewer" role="dialog" aria-modal="true" aria-labelledby="vt">
       <div class="viewer-head"><div><h2 id="vt">${escL(f.name)}</h2>${row ? `<span class="chip ${showing && approve ? 'manual' : row.status}">${showing && approve ? `${showing} non-Latin character${showing === 1 ? '' : 's'} showing` : STATUS[row.status] || esc(row.status)}</span>` : ''}</div></div>
       ${f.reasons.map((r) => message(r, 'warn')).join('')}
-      ${approve ? '<p class="small">This is the cloaked text as it would be exported. Read it against the original. If a name is still showing, close this, add it in the box at the top, and come back.</p>' : ''}
-      <pre class="filetext">${langRuns(tags(f.text), 'nonlatin')}</pre>
+      ${approve ? '<p class="small">This is the cloaked text as it would be exported. Read it against the original.</p>' : ''}
+      <p class="small muted hidesel-hint" id="hidesel-hint">Something still showing that should be hidden? Select it and press <b>Hide this</b>, or the <span class="kbd">H</span> key. It is hidden in every file of the matter.</p>
+      <div class="filewrap"><pre class="filetext" id="filetext" tabindex="0" aria-label="Cloaked text of ${esc(f.name)}" aria-describedby="hidesel-hint">${langRuns(tags(f.text), 'nonlatin')}</pre>
+        <button class="btn small hidesel" id="hide-sel" type="button" aria-keyshortcuts="H" hidden>${icon('eyeoff')}Hide this<span class="kbd" aria-hidden="true">H</span></button></div>
+      <div id="hide-status" class="hide-status" role="status" aria-live="polite"></div>
       ${approve && showing ? `<div class="msg warn"><b>${showing} character${showing === 1 ? '' : 's'} of non-Latin text (Chinese, Tamil or similar) ${showing === 1 ? 'is' : 'are'} still showing.</b> Cloak cannot check names in those scripts. The safe choice is to hide every passage: each becomes one tag and is put back when you restore a draft.</div>
         <div class="row mt-3" id="safe-row"><button class="btn primary" id="hide-nl" type="button">Hide all non-Latin text in this file</button><button class="btn" id="close" type="button">Close</button></div>
         <details class="more" open><summary>Approve it with the non-Latin text showing</summary>
@@ -847,9 +850,98 @@
       : '<div class="row"><button class="btn" id="close" type="button">Close</button></div>'}</div>`;
     document.body.appendChild(overlay);
     lockMain(true);
-    const close = () => { lockMain(false); document.removeEventListener('keydown', onKey); overlay.remove(); };
-    const onKey = (e) => { if (e.key === 'Escape') close(); };
+    // A hide or an Undo in here changes the review behind: it is drawn again when the viewer closes.
+    let changed = false;
+    const close = () => { lockMain(false); document.removeEventListener('keydown', onKey); document.removeEventListener('selectionchange', onSelect); overlay.remove(); if (changed) review(); };
+    const onKey = (e) => {
+      if (e.key === 'Escape') return close();
+      // H hides the selected text, unless the person is typing in a box.
+      if ((e.key === 'h' || e.key === 'H') && !e.ctrlKey && !e.metaKey && !e.altKey && !/^(?:INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) && picked()) { e.preventDefault(); hideIt(); }
+    };
     document.addEventListener('keydown', onKey);
+
+    // ---- Select to hide. The text in the box is the file's cloaked text, character for character (tags included),
+    // so a selection maps to the same place in the text.
+    const pre = overlay.querySelector('#filetext');
+    const wrap = overlay.querySelector('.filewrap');
+    const hideBtn = overlay.querySelector('#hide-sel');
+    const status = overlay.querySelector('#hide-status');
+    const WORD = /[\p{L}\p{N}]/u;
+    const TAG_IN_TEXT = /\{\{[^{}]*\}\}/g;
+    // What is selected in the text, widened to whole words; or a reason it cannot be hidden.
+    const picked = () => {
+      const sel = document.getSelection();
+      if (!sel || sel.isCollapsed || !sel.rangeCount) return null;
+      const r = sel.getRangeAt(0);
+      if (!pre.contains(r.startContainer) || !pre.contains(r.endContainer)) return null;
+      const at = (node, off) => { const x = document.createRange(); x.selectNodeContents(pre); x.setEnd(node, off); return x.toString().length; };
+      const text = pre.textContent;
+      let start = at(r.startContainer, r.startOffset);
+      let end = at(r.endContainer, r.endOffset);
+      const touchesTag = () => [...text.matchAll(TAG_IN_TEXT)].some((m) => start < m.index + m[0].length && end > m.index);
+      if (touchesTag()) return { refuse: 'Your selection includes part of a tag that is already hidden. Select only words that are still showing.', range: r };
+      // Part of a word is widened to the whole word: Cloak hides whole words.
+      while (start > 0 && WORD.test(text[start - 1]) && WORD.test(text[start])) start--;
+      while (end < text.length && WORD.test(text[end]) && WORD.test(text[end - 1])) end++;
+      if (touchesTag()) return { refuse: 'Your selection includes part of a tag that is already hidden. Select only words that are still showing.', range: r };
+      return { text: text.slice(start, end), range: r };
+    };
+    // The button sits just under the end of the selection.
+    function onSelect() {
+      const p = picked();
+      hideBtn.hidden = !p;
+      // A screen reader hears what will be hidden.
+      hideBtn.setAttribute('aria-label', p?.text ? `Hide this: ${p.text.trim().slice(0, 80)}` : 'Hide this');
+      if (!p || !p.range) return;
+      const rects = p.range.getClientRects();
+      const last = rects[rects.length - 1] || p.range.getBoundingClientRect();
+      const box = wrap.getBoundingClientRect();
+      const x = Math.max(0, Math.min(last.right - box.left - 40, box.width - hideBtn.offsetWidth - 4));
+      const y = Math.min(Math.max(0, last.bottom - box.top + 6), box.height - hideBtn.offsetHeight - 4);
+      hideBtn.style.setProperty('--sel-x', `${Math.round(x)}px`);
+      hideBtn.style.setProperty('--sel-y', `${Math.round(y)}px`);
+    }
+    document.addEventListener('selectionchange', onSelect);
+    pre.addEventListener('scroll', () => { hideBtn.hidden = true; });
+    // The cloaked text again, after a hide or an Undo; where the person was reading stays in view.
+    const redraw = async () => {
+      const top = pre.scrollTop;
+      const g = await call('fileText', { number });
+      pre.innerHTML = langRuns(tags(g.text), 'nonlatin');
+      pre.scrollTop = top;
+      document.getSelection()?.removeAllRanges();
+      hideBtn.hidden = true;
+    };
+    const say = (html, kind) => { status.innerHTML = `<div class="msg ${kind}">${/^<span>/.test(html) ? html : `<span>${html}</span>`}</div>`; };
+    let hiding = false;
+    async function hideIt() {
+      const p = picked();
+      if (!p || hiding) return;
+      if (p.refuse) { say(esc(p.refuse), 'warn'); return; }
+      hiding = true;
+      try {
+        const r = await call('hideSelection', { text: p.text });
+        state.review = r.review; state.exported = null; state.check = null; changed = true;
+        await redraw();
+        const again = r.wasSignedOff ? ' The review is open again: finish it and run the double check again before export.' : '';
+        say(`<span><b>Hidden in ${plural(r.places, 'place', 'places')} across ${plural(r.files, 'file', 'files')}</b> as ${tagHtml(r.tag)}: “${escL(r.value)}”.${esc(again)}</span><button class="btn small" id="undo-hide" type="button">Undo</button>`, 'ok');
+        pre.focus({ preventScroll: true }); // the button has gone: the reader carries on in the text; Tab reaches Undo
+        status.querySelector('#undo-hide').addEventListener('click', async (e) => {
+          e.currentTarget.disabled = true;
+          try {
+            const u = await call('undoHide', { id: r.id });
+            state.review = u.review; state.exported = null; state.check = null;
+            await redraw();
+            say(`<span><b>Undone.</b> “${escL(u.value)}” is showing again.${r.wasSignedOff ? ' The review stays open: finish it and run the double check again before export.' : ''}</span>`, 'ok');
+          } catch (err) { say(esc(err.message), 'bad'); }
+          pre.focus();
+        });
+      } catch (err) {
+        say(esc(err.message), err.code === 'SELECTION' ? 'warn' : 'bad');
+      } finally { hiding = false; }
+    }
+    hideBtn.addEventListener('mousedown', (e) => e.preventDefault()); // pressing the button keeps the selection
+    hideBtn.addEventListener('click', hideIt);
     // The lock shows only while Approve is locked.
     const setApprove = (ok) => { const b = overlay.querySelector('#approve'); b.disabled = !ok; b.querySelector('svg')?.toggleAttribute('hidden', ok); };
     overlay.querySelector('#close').addEventListener('click', close);
