@@ -4,8 +4,8 @@
 (function () {
   "use strict";
 
-  /* THE ONE PLACE TO SET THE CONTACT EMAIL. Replace YOUR-DOMAIN; nothing else needs editing. */
-  var CONTACT_EMAIL = "hello@YOUR-DOMAIN";
+  /* THE ONE PLACE TO SET THE CONTACT EMAIL. Links in the HTML carry the same address for visitors without JavaScript. */
+  var CONTACT_EMAIL = "support@lawgistics.my";
   var CONTACT_SUBJECT = "Cloak pilot access";
 
   var root = document.documentElement;
