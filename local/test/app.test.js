@@ -917,7 +917,8 @@ test('select to hide in the document viewer: the button and the H key, the count
     assert.equal(await page.locator('#export, #run-check').count(), 0, 'no export and no double check until the review is finished again');
     assert.doesNotMatch(await page.textContent('#finish-note'), /Double check passed/);
     await page.click('#finish');
-    await page.waitForSelector('#check-state:has-text("Next: the double check")');
+    // On a narrow window this sentence is folded away (.long), so wait for it to be there, not shown.
+    await page.waitForSelector('#check-state:has-text("Next: the double check")', { state: 'attached' });
     assert.deepEqual(errors, []);
   } finally {
     await app.close();
