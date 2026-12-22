@@ -46,7 +46,8 @@ const notShipped = (pkg, rel) => NOT_SHIPPED.some((x) => x.pkg === pkg && globRe
 // the Fontsource packages on npm). Each has its own SIL Open Font Licence file
 // next to the font files; the notices carry those texts too.
 export const FONTS = [
-  { name: 'Newsreader', use: 'serif text: the client\'s words and large titles', file: 'LICENSE-Newsreader-OFL.txt', source: 'https://github.com/productiontype/Newsreader', package: '@fontsource-variable/newsreader' },
+  { name: 'Familjen Grotesk', use: 'headings and large figures', file: 'LICENSE-FamiljenGrotesk-OFL.txt', source: 'https://github.com/Familjen-Sthlm/Familjen-Grotesk', package: '@fontsource-variable/familjen-grotesk' },
+  { name: 'Newsreader', use: 'serif text: the words of a document', file: 'LICENSE-Newsreader-OFL.txt', source: 'https://github.com/productiontype/Newsreader', package: '@fontsource-variable/newsreader' },
   { name: 'Instrument Sans', use: 'the interface text', file: 'LICENSE-InstrumentSans-OFL.txt', source: 'https://github.com/Instrument/instrument-sans', package: '@fontsource-variable/instrument-sans' },
   { name: 'IBM Plex Mono', use: 'tags, paths and codes', file: 'LICENSE-IBMPlexMono-OFL.txt', source: 'https://github.com/IBM/plex', package: '@fontsource/ibm-plex-mono' },
   { name: 'Noto Sans Tamil', use: 'Tamil text', file: 'LICENSE-NotoSansTamil-OFL.txt', source: 'https://github.com/notofonts/tamil', package: '@fontsource-variable/noto-sans-tamil' },

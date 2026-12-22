@@ -158,14 +158,19 @@
     show(`<div class="home welcome${settled}">
       ${tip('home')}
       <svg class="logo-mark big reveal r1" aria-hidden="true" focusable="false"><use href="#i-logo"/></svg>
-      <h1 class="reveal r1" id="h">Hi, welcome to Cloak.</h1>
-      <p class="lead reveal r2">Cloak hides the names and numbers in your documents before you use an AI, and puts them back afterwards.</p>
+      <h1 class="reveal r1" id="h">Hi, welcome to <span class="redact">Cloak.</span></h1>
+      <p class="lead reveal r2">Cloak hides the <span class="redact">names</span> and <span class="redact second">numbers</span> in your documents before you use an AI, and puts them back afterwards.</p>
       <div class="reveal r3"><button class="btn primary big" id="go-cloak" type="button">Choose the documents to cloak${icon('arrow', 'md')}</button>
         <p class="alt-choose"><button class="link" id="go-files" type="button">Or choose individual files</button></p>
         <p class="drop-hint small muted" id="drop-hint">Drop documents here</p></div>
       <div class="reveal r4 quiet">
-        <p class="quiet-links"><button class="link" id="go-restore" type="button">Restore a draft</button><span class="sep"></span><button class="link" id="go-sample" data-go-sample type="button">Try a sample matter</button><span class="sep"></span><button class="link" data-help="how" type="button">Help</button><span class="sep"></span><button class="link" id="go-licence" type="button">Licence</button><span class="sep"></span><button class="link" id="go-claude" type="button">Claude Desktop</button><span class="sep"></span><button class="link" id="go-firm" type="button">Firm word list</button></p>
-        <p class="signed help-links">Signed in as <b>${esc(state.info.who)}</b><span class="sep"></span><button class="link" id="change-name" type="button">Change name</button><span class="sep"></span><button class="link" data-help="data" type="button">Your data</button><span class="sep"></span><button class="link" data-help="about" type="button">About</button></p>
+        <ul class="also">
+          <li><button id="go-restore" type="button"><b>Restore a draft</b>Put the real names back in what the AI wrote.</button></li>
+          <li><button id="go-sample" data-go-sample type="button"><b>Try a sample matter</b>Ten made-up files, to see how it works.</button></li>
+          <li><button id="go-firm" type="button"><b>Firm word list</b>Words to hide in every matter.</button></li>
+          <li><button id="go-claude" type="button"><b>Claude Desktop</b>Let Claude read the cloaked copies only.</button></li>
+        </ul>
+        <p class="signed help-links">Signed in as <b>${esc(state.info.who)}</b><span class="sep"></span><button class="link" id="change-name" type="button">Change name</button><span class="sep"></span><button class="link" data-help="data" type="button">Your data</button><span class="sep"></span><button class="link" id="go-licence" type="button">Licence</button><span class="sep"></span><button class="link" data-help="about" type="button">About</button></p>
       </div>
     </div>`);
     on('#go-cloak', 'click', () => chooseDocuments().catch((err) => setup(err.message)));
@@ -599,8 +604,7 @@
       <div class="card slim">
         <div class="addbar"><label for="add-text">Add a word or name the tool missed</label><input type="text" id="add-text" placeholder="Type it exactly as it appears" autocomplete="off">
           <select id="add-kind" aria-label="What it is"><option value="PERSON">A person</option><option value="COMPANY">A company</option><option value="OTHER">Something else</option></select>
-          <button class="btn" id="add-go" type="button">Hide it in every file</button></div>
-        <div class="addfile"><button class="btn small" id="add-document" type="button">${icon('file', 'md')}Add a document</button><span class="small hint">Add one or more files to this matter. What you have decided stays.</span></div>
+          <button class="btn" id="add-go" type="button">Hide it in every file</button><span class="addbar-sep" aria-hidden="true"></span><button class="btn" id="add-document" type="button" title="Add one or more files to this matter. What you have decided stays.">${icon('file', 'md')}Add a document</button></div>
       </div>
       <div class="tabs" role="tablist">
         ${tab('unsure', 'Not sure', d.unsure.length, true)}${tab('joined', 'Joined names', joined, true)}${tab('terms', 'Everything replaced', d.terms.length, false, 'Replaced')}${d.facts?.length ? tab('facts', 'Hidden facts', d.facts.length, false, 'Facts') : ''}${tab('chrono', 'Chronology', state.chrono ? state.chrono.dated : '')}${tab('files', 'Files', d.files.length)}${tab('check', 'Double check', d.doubleCheck?.ran ? d.doubleCheck.counts.undecided : '', true)}${tab('confirm', 'Confirm hidden', toConfirm, true, 'Confirm')}
@@ -798,7 +802,7 @@
       ${list.map((t) => `<tr>
         <td class="nowrap">${tagHtml(t.tag)}</td>
         <td><b>${escL(t.value)}</b>${t.forms.length > 1 ? ` <button class="link small" data-open="${esc(t.tag)}" type="button">${state.openTag === t.tag ? 'hide' : `+ ${t.forms.length - 1} other form${t.forms.length > 2 ? 's' : ''}`}</button>` : ''}</td>
-        <td class="small muted">${esc(t.how)}${t.patternRule ? ' <span class="chip manual">Asks twice</span>' : ''}</td><td class="num">${num(t.places)}</td><td class="num">${num(t.files)}</td>
+        <td class="small muted">${esc(t.how)}${t.patternRule ? ' <span class="chip kind">Asks twice</span>' : ''}</td><td class="num">${num(t.places)}</td><td class="num">${num(t.files)}</td>
         <td class="act"><div class="row tight"><button class="btn small ${t.patternRule ? 'danger' : 'quiet'}" data-remove="${esc(t.tag)}" type="button">${icon('eyeoff')}Don't hide</button>
           <select class="merge" data-merge="${esc(t.tag)}" aria-label="Merge ${esc(t.value)} into another tag"><option value="">Same as…</option>${d.terms.filter((o) => o.type === t.type && o.tag !== t.tag).map((o) => `<option value="${esc(o.tag)}">${esc(o.value)} (${esc(o.tag)})</option>`).join('')}</select></div></td></tr>
         ${state.openTag === t.tag ? t.forms.filter((f) => f.tag !== t.tag).map((f) => `<tr class="sub"><td>${tagHtml(f.tag)}</td><td>${escL(f.value)}</td><td></td><td class="num">${num(f.places)}</td><td class="num">${num(f.files)}</td>
@@ -1704,7 +1708,7 @@
         <tr><td>Made by</td><td>Lawgistics</td></tr>
         <tr><td>Support</td><td>${esc(a.support || '')}</td></tr>
         <tr><td>Open-source parts</td><td>Cloak is built with open-source software, including the Electron window, the Tesseract OCR engine and its language data, and PDF.js. Their licences are listed in ${code(a.noticesName || 'THIRD-PARTY-NOTICES.txt')} in the folder where the file is kept${a.noticesFolder || a.installFolder ? `: <span class="path inline" id="notices-folder">${esc(a.noticesFolder || a.installFolder)}</span>` : ''}.${a.notices ? '' : ' <span class="muted" id="notices-missing">That file is not in this copy of Cloak.</span>'}</td></tr>
-        <tr><td>Fonts</td><td>Newsreader, Instrument Sans, IBM Plex Mono, Noto Sans Tamil and Noto Naskh Arabic, under the SIL Open Font Licence 1.1. Their licences are in the same file.</td></tr>
+        <tr><td>Fonts</td><td>Familjen Grotesk, Newsreader, Instrument Sans, IBM Plex Mono, Noto Sans Tamil and Noto Naskh Arabic, under the SIL Open Font Licence 1.1. Their licences are in the same file.</td></tr>
         <tr><td>Running on</td><td>${esc(a.system || '')}${a.electron ? ` · Electron ${esc(a.electron)}` : ''}</td></tr>
       </tbody></table>
       <h3>Save a support file</h3>

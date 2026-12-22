@@ -1,5 +1,7 @@
 # Cloak design system (final)
 
+> Superseded: the app now uses the "Redaction bar" look (white, black, forest green, lime for what needs you now; Familjen Grotesk headings). The tokens and rules are in `local/app/app.css`. The layout and component notes below still apply.
+
 Base: "Chambers" (highest combined score, 31.5), with ideas grafted from Vault, Instrument and Nocturne, and every weakness the judges raised fixed. Open `index.html` to see all 61 screens and states (48 at the first review, 13 added in the second round). Screenshots: `shots/` (1180x820, light and dark, plus a `narrow-*` pair at 860x600 for every screen) and `shots-2x/` (2360x1640, light and dark, 11 key screens). Regenerate with `node checks/shoot.cjs`.
 
 Files: `style.css` (the only stylesheet; drop-in candidate for `local/app/app.css`), `fonts/` (14 woff2 files and five OFL licences, 738 KB in all), one HTML page per screen, `docs.css` (index page only), `checks/` (contrast.cjs, audit.cjs, shoot.cjs, fonts.cjs, probe.cjs; they are `.cjs` because the repository's package.json sets type module).
