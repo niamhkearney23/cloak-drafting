@@ -167,6 +167,7 @@
 
   var hiddenCount = function () { return piis.filter(function (p) { return p.classList.contains("x"); }).length; };
   var paintTally = function () {
+    document.dispatchEvent(new Event("cloak:letter"));
     var n = hiddenCount();
     if (tallyN) tallyN.textContent = String(n);
     clearTimeout(announceTimer);

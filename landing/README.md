@@ -1,10 +1,11 @@
 # Cloak landing page
 
-A static site: plain HTML, CSS and two small JS files. No build step, no framework, no third-party requests. Fonts are bundled in `assets/fonts/`, each with its OFL licence.
+A static site: plain HTML, CSS and three small JS files. No build step, no framework, no third-party requests. Fonts are bundled in `assets/fonts/`, each with its OFL licence.
 
 **The look:** flat forest green (#0E2A1C), black (#0A0A0A), off-white (#F2F2EE) and one electric lime (#D4FF3A) used only for cursor states, the active redaction, the opened sliver of the hero bar and the focus ring. Familjen Grotesk (bold, tight) for all type, IBM Plex Mono for tags. The black redaction bar is the signature.
 
 1. **The opening.** "Justice is blind. / AI should be too." set huge on the left; a grainy close-up of a marble face in a hard-edged block on the right, bleeding off the edge. A black bar, tilted to her eye line, covers her eyes and runs off both edges of the screen, carrying `{{PERSON_1}}`. Where the cursor (or a finger) touches the bar it opens a sliver with lime edges and closes again. The bar sits in the photo's own coordinate box (eye line measured in the crop: `--eye-x`, `--eye-y`, `--eye-band`, `--eye-tilt` in `styles.css`), so it stays on her eyes at every size.
+   **She comes apart** (`apart.js`). The hero holds for about one screen of scrolling while the photo turns into several thousand characters taken from the letter below, and the headline becomes "Now you see it." then "Now you don't." The characters drift, then each flies to its own place in the letter, and the bar over her eyes straightens and lands as the bar you drag. Skipped with reduced motion, without JavaScript, or if anything in it fails (`no-apart` on `<html>`).
 2. **The letter.** "Redact a letter of demand." Drag the black bar down a made-up letter (or press "Redact all", tap a detail, or use the arrow keys on the focused bar). Each detail flashes lime, then becomes a black tag. "Reset" puts them back. Exactly 24 details; the counter and the Cloak message in section 3 both say 24.
 3. **With Claude, labelled "Planned".** Three lines: Lawyer, Cloak ("24 sensitive details detected. Review before sharing."), Claude's tagged draft. "Restore identities" opens the local version with the real details. Claude is named in plain text only; no Anthropic logo.
 4. **Privacy.** "Some things are better left unseen." with a bar behind "unseen.", then the four points, each with its key phrase on a black bar, and "Cloak cannot promise to find every detail. A person checks before anything is shared."
@@ -15,6 +16,7 @@ index.html     the page                     404.html      "This page has been re
 styles.css     all styling                  privacy.html  terms.html   DRAFT, for review by an advocate
 boot.js        runs first: js class, reduced motion, loading screen once per session
 main.js        contact email, header, opening, bar sliver, cursor, letter demo, restore, reveals
+apart.js       the photo that breaks into the letter: one canvas, drawn only while something moves
 noscript.css   loaded only without JavaScript: every end state, no controls that need a script
 _headers       security headers + CSP, for Netlify and Cloudflare Pages
 assets/img/    face-{800,1300,1900}.{avif,webp,jpg} (home), face-alt-{800,1400}.* (404 only)
@@ -45,7 +47,7 @@ grep -rniE "99 ?%|guarantee|certified|compliant|seamless|everything you need" la
 ## Engineering notes
 
 - **CSP** (`_headers`): `default-src 'self'`, no inline scripts or styles. Runtime values are set with `element.style.setProperty` (CSSOM), which the CSP allows; never add `style="..."` or `<script>` blocks.
-- **Motion** is CSS transitions plus one small requestAnimationFrame loop for the bar sliver, which stops when it settles. The bar's slide-in uses a registered custom property (`@property --in`); browsers without it show the bar in place.
+- **Motion** is CSS transitions plus two requestAnimationFrame loops (the bar sliver, and the characters in `apart.js`), which stop when they settle. The bar's slide-in uses a registered custom property (`@property --in`); browsers without it show the bar in place.
 - **Reduced motion:** no animation anywhere; the bar is on her eyes with its tag, every section shows its end state, and the demo and restore still work.
 - **Accessibility:** real headings and text; the photo and bar are `aria-hidden` with a text description; the letter's bar is a keyboard slider (arrows, Page Up/Down, Home/End) with a spoken count; the restore button has `aria-expanded`. Contrast (WCAG): off-white on green 13.7:1, lime on green 13.3:1, secondary text on green 8.0:1, secondary text on off-white 8.5:1. Hover effects apply only on devices that hover.
 - **Loading screen** ("Protecting identities", a bar sweeps over it) shows only on the first visit in a browser session, only until the photo is decoded, and for at most about 1.5s (a CSS fallback hides it at 2s even if the script fails).

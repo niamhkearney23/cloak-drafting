@@ -20,6 +20,7 @@
 <noscript><link rel="stylesheet" href="noscript.css"></noscript>
 <script src="boot.js"></script>
 <script src="main.js" defer></script>
+<script src="apart.js" defer></script>
 </head>
 <body>
 <div class="loader" id="loader" aria-hidden="true">
@@ -40,8 +41,12 @@
 
 <main id="main" tabindex="-1">
 
+<div class="opening">
+<canvas class="apart" id="apart" aria-hidden="true"></canvas>
+<div class="hero-track" id="heroTrack">
 <section class="hero" id="top" aria-labelledby="hero-h">
   <h1 class="hero-h" id="hero-h"><span class="hl"><span>Justice</span></span> <span class="hl"><span>is blind.</span></span> <span class="hl"><span>AI should</span></span> <span class="hl"><span>be too.</span></span></h1>
+  <p class="turn" id="turn" aria-hidden="true"><span class="hl"><span>Now you</span></span> <span class="hl turn-a"><span>see it.</span></span> <span class="hl turn-b"><span>don’t.</span></span></p>
 
   <div class="photo" id="photo" aria-hidden="true">
     <picture>
@@ -60,6 +65,7 @@
   </div>
   <p class="sr-only">Picture: a close-up of a weathered marble face. A black redaction bar covers her eyes and runs off the edge of the screen. It carries the tag PERSON_1.</p>
 </section>
+</div>
 
 <section class="letter" id="letter" aria-labelledby="letter-h">
   <div class="letter-grid">
@@ -103,6 +109,7 @@
     </div>
   </div>
 </section>
+</div>
 
 <section class="claude" id="claude" aria-labelledby="claude-h">
   <div class="claude-copy">
