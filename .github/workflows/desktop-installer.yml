@@ -13,6 +13,10 @@ name: Desktop installer
 
 on:
   workflow_dispatch:
+    inputs:
+      os:
+        description: 'Machines to build on, as a JSON list. Use ["macos-15"] when macos-latest is busy.'
+        default: '["windows-latest","macos-latest"]'
   push:
     tags: ['desktop-v*']
     branches: ['claude/nice-volta-pqdwc3']
@@ -26,7 +30,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-latest, macos-latest]
+        os: ${{ fromJSON(inputs.os || '["windows-latest","macos-latest"]') }}
     runs-on: ${{ matrix.os }}
     defaults:
       run:
