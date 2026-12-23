@@ -262,7 +262,7 @@
     paintTally();
   }
 
-  /* ---------- 03 the planned connector ---------- */
+  /* ---------- 03 the connector ---------- */
   var ex = $("#ex");
   onView(ex, function () { ex.classList.add("in"); }, 0.35);
   var restoreBtn = $("#restore");

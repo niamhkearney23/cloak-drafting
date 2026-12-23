@@ -224,6 +224,8 @@ main:focus{outline:none}
 .sweep-grip::before{content:"";width:10px;height:10px;border-right:2px solid var(--lime);border-bottom:2px solid var(--lime);transform:translateY(-3px) rotate(45deg)}
 .sweep:focus-visible .sweep-grip,.sweep:hover .sweep-grip{box-shadow:inset 0 0 0 2px var(--lime)}
 .sweep.is-done .sweep-grip::before{transform:translateY(3px) rotate(-135deg)}
+.nb{white-space:nowrap}
+.phone-hint{display:none}
 .doc-foot{margin-top:16px;font:400 .8125rem/1.4 var(--mono);color:var(--dim)}
 .doc-side{margin-top:clamp(28px,4vw,56px);max-width:30rem}
 .tally{display:flex;align-items:baseline;font-weight:700;letter-spacing:-.06em;line-height:.8}
@@ -243,10 +245,24 @@ main:focus{outline:none}
   .tally-n{font-size:clamp(5.5rem,24vw,9rem)}
   .doc{margin-right:56px}
 }
-@media (max-width:599px){.doc{margin-right:44px}}
+@media (max-width:599px){
+  .doc{margin-right:44px}
+  /* phones: the count and the buttons stay at the bottom of the screen while the letter is on it */
+  .letter-grid{display:flex;flex-direction:column;align-items:stretch}
+  .phone-hint{display:block;margin-top:-12px;font-size:1.0625rem;line-height:1.38;color:var(--dim)}
+  .doc-side{position:sticky;bottom:0;z-index:4;display:flex;align-items:center;justify-content:space-between;max-width:none;margin:0 calc(var(--gut) * -1);padding:12px var(--gut) calc(12px + env(safe-area-inset-bottom));background:var(--green);border-top:1px solid var(--line)}
+  .tally-n{font-size:3.2rem}
+  .tally-of{font-size:1.4rem}
+  .side-btns{margin-top:0}
+  .side-p,.side-hint{display:none}
+  .tally-words{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0 0 0 0)}
+  .claude .mid-h{max-width:6.6em}
+}
 
-/* ---------- 03 the planned connector ---------- */
+/* ---------- 03 the connector ---------- */
 .claude{background:var(--white);color:var(--black);padding:clamp(80px,11vw,180px) var(--gut);display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(32px,7vw,140px);align-items:start}
+.claude .btn-dark::before{background:var(--green)}
+@media (hover:hover){.claude .btn-dark:hover{color:var(--white)}}
 .planned{display:inline-block;background:var(--black);color:var(--white);font:500 .8125rem/1 var(--mono);letter-spacing:.16em;text-transform:uppercase;padding:9px 12px 8px}
 .claude .mid-h{margin-top:28px;max-width:8em}
 .claude-p{margin-top:28px;font-size:clamp(1.0625rem,1.3vw,1.3rem);line-height:1.4;letter-spacing:-.01em;max-width:28em;color:var(--ink-2)}

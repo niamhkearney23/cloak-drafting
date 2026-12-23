@@ -72,6 +72,7 @@
     <div class="letter-side">
       <p class="tag">The demo</p>
       <h2 id="letter-h" class="letter-h">Redact a letter of demand.</h2>
+      <p class="phone-hint">Drag the black bar down the letter, or tap a detail.</p>
       <aside class="doc-side" aria-label="Redaction controls">
         <p class="tally" aria-hidden="true"><span class="tally-n" id="tallyN">0</span><span class="tally-of">/24</span></p>
         <p class="tally-words" id="tallyWords" aria-live="polite">0 of 24 details hidden.</p>
@@ -90,13 +91,13 @@
           <p class="doc-addr"><span class="pii" data-tag="COMPANY_1">Gudang Lima Sdn Bhd</span> <span class="pii" data-tag="REG_NO_1">(201901023456)</span><br><span class="pii" data-tag="ADDRESS_1">No. 12, Jalan Perusahaan 3, Taman Industri Rekaan, 41050 Klang</span></p>
           <p>Attention: <span class="pii" data-tag="PERSON_2">Nurul Huda binti Rahmat</span>, Director</p>
           <p>Dear Sirs,</p>
-          <h3 class="doc-re" id="doc-title">Demand for <span class="pii" data-tag="AMOUNT_1">RM 48,500.00</span> owed by <span class="pii" data-tag="COMPANY_1">Gudang Lima Sdn Bhd</span> to <span class="pii" data-tag="PERSON_1">Tan Ah Kow</span></h3>
+          <h3 class="doc-re" id="doc-title">Demand for <span class="pii" data-tag="AMOUNT_1">RM 48,500.00</span> owed by <span class="pii" data-tag="COMPANY_1">Gudang Lima Sdn Bhd</span> to <span class="pii" data-tag="PERSON_1">Tan Ah Kow</span></h3>
           <ol class="doc-ol">
             <li><span class="li-n">1.</span>We act for <span class="pii" data-tag="PERSON_1">Tan Ah Kow</span> (NRIC No. <span class="pii" data-tag="NRIC_1">690230-10-5523</span>) of <span class="pii" data-tag="ADDRESS_2">No. 8, Lorong Damai 2, 47300 Petaling Jaya</span>.</li>
             <li><span class="li-n">2.</span>Under a warehousing agreement dated 3 March 2025, <span class="pii" data-tag="COMPANY_1">Gudang Lima Sdn Bhd</span> agreed to pay our client for storage and handling. The goods were delivered by our client’s lorry, <span class="pii" data-tag="VEHICLE_1">WXY 4821</span>, to your premises at <span class="pii" data-tag="ADDRESS_1">No. 12, Jalan Perusahaan 3</span>.</li>
             <li><span class="li-n">3.</span>Invoices for April to September 2025 remain unpaid. Your director, <span class="pii" data-tag="PERSON_2">Nurul Huda binti Rahmat</span> (NRIC No. <span class="pii" data-tag="NRIC_2">811304-14-6620</span>), admitted the debt on 2 October 2025 by email from <span class="pii" data-tag="EMAIL_1">nurulhuda@gudanglima.example</span> and by telephone from <span class="pii" data-tag="PHONE_1">+60 12-345 6789</span>.</li>
-            <li><span class="li-n">4.</span>Take notice that you are to pay <span class="pii" data-tag="AMOUNT_1">RM 48,500.00</span>, with interest at 5% a year, within fourteen (14) days of this letter, into our client’s account no. <span class="pii" data-tag="ACCOUNT_1">5140 2233 8817</span>.</li>
-            <li><span class="li-n">5.</span>Failing which, our client has instructed us to sue <span class="pii" data-tag="COMPANY_1">Gudang Lima Sdn Bhd</span> for <span class="pii" data-tag="AMOUNT_1">RM 48,500.00</span>, interest and costs, without further notice.</li>
+            <li><span class="li-n">4.</span>Take notice that you are to pay <span class="pii" data-tag="AMOUNT_1">RM 48,500.00</span>, with interest at 5% a year, within fourteen (14) days of this letter, into our client’s account no. <span class="pii" data-tag="ACCOUNT_1">5140 2233 8817</span>.</li>
+            <li><span class="li-n">5.</span>Failing which, our client has instructed us to sue <span class="pii" data-tag="COMPANY_1">Gudang Lima Sdn Bhd</span> for <span class="pii" data-tag="AMOUNT_1">RM 48,500.00</span>, interest and costs, without further notice.</li>
           </ol>
           <p class="doc-sign">Yours faithfully,<br><span class="doc-firm">Contoh, Rekaan &amp; Rakan</span></p>
           <p class="doc-cc">c.c. <span class="pii" data-tag="PERSON_1">Tan Ah Kow</span>, <span class="pii" data-tag="PHONE_2">+60 16-220 4471</span>, <span class="pii" data-tag="EMAIL_2">tan.ahkow@mail.example</span></p>
@@ -113,12 +114,12 @@
 
 <section class="claude" id="claude" aria-labelledby="claude-h">
   <div class="claude-copy">
-    <p class="planned">Planned</p>
-    <h2 id="claude-h" class="mid-h">Tell Claude everything. Except who.</h2>
-    <p class="claude-p">A connector so that Claude can open a matter’s cloaked files straight from Cloak. It is not built yet. Today, Cloak gives you cloaked copies to take to the AI tool your firm uses.</p>
+    <p class="planned">In testing</p>
+    <h2 id="claude-h" class="mid-h">Tell Claude everything. <span class="nb">Except who.</span></h2>
+    <p class="claude-p">A connector that lets Claude Desktop open a matter’s cloaked files straight from Cloak. It is being tested and is not released yet. Today, Cloak gives you cloaked copies to take to the AI tool your firm uses.</p>
   </div>
   <div class="ex-wrap">
-    <ol class="ex" id="ex" aria-label="An example exchange with the planned connector, using the made-up letter">
+    <ol class="ex" id="ex" aria-label="An example exchange with the connector, which is still in testing, using the made-up letter">
       <li class="ex-row"><span class="who">Lawyer</span><p>Draft a letter of demand for this matter.</p></li>
       <li class="ex-row"><span class="who">Cloak</span><p><strong>24 sensitive details detected.</strong> Review before sharing.</p></li>
       <li class="ex-row ex-claude"><span class="who">Claude</span><p>We act on behalf of <span class="t">{{PERSON_1}}</span> in respect of the outstanding sum of <span class="t">{{AMOUNT_1}}</span> due from <span class="t">{{COMPANY_1}}</span> under the warehousing agreement dated 3 March 2025...</p></li>
@@ -126,7 +127,7 @@
     <p class="restore-row"><button class="btn btn-dark" type="button" id="restore" aria-expanded="false" aria-controls="local"><span id="restoreLabel">Restore identities</span></button></p>
     <figure class="local" id="local" hidden aria-labelledby="local-cap">
       <figcaption class="local-cap" id="local-cap">On your computer</figcaption>
-      <p class="local-text">We act on behalf of <b class="r">Tan Ah Kow</b> in respect of the outstanding sum of <b class="r">RM 48,500.00</b> due from <b class="r">Gudang Lima Sdn Bhd</b> under the warehousing agreement dated 3 March 2025...</p>
+      <p class="local-text">We act on behalf of <b class="r">Tan Ah Kow</b> in respect of the outstanding sum of <b class="r">RM 48,500.00</b> due from <b class="r">Gudang Lima Sdn Bhd</b> under the warehousing agreement dated 3 March 2025...</p>
       <p class="local-check">Restored from the encrypted key on this computer. Nothing was sent anywhere to do it.</p>
     </figure>
   </div>
@@ -136,7 +137,7 @@
   <h2 id="unseen-h" class="big-h unseen-h">Some things are better left <span class="hide-word"><span>unseen.</span></span></h2>
   <ol class="points">
     <li><h3>Local processing.</h3><p>Cloak runs on the firm’s own Windows or Mac computer and <span class="mark">makes no network connection.</span></p></li>
-    <li><h3>Encrypted identity storage.</h3><p>The real names and numbers are kept <span class="mark">in an encrypted key on that computer</span>, apart from the cloaked files.</p></li>
+    <li><h3>Encrypted identity storage.</h3><p>The real names and numbers are kept <span class="mark">in an encrypted key on that computer,</span> apart from the cloaked files.</p></li>
     <li><h3>Human approval.</h3><p><span class="mark">A person at the firm reviews</span> what Cloak found before any cloaked file is exported.</p></li>
     <li><h3>Secondary checks.</h3><p>A separate check <span class="mark">reads the cloaked files again</span> before they are exported.</p></li>
   </ol>

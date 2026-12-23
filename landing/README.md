@@ -7,7 +7,7 @@ A static site: plain HTML, CSS and three small JS files. No build step, no frame
 1. **The opening.** "Justice is blind. / AI should be too." set huge on the left; a grainy close-up of a marble face in a hard-edged block on the right, bleeding off the edge. A black bar, tilted to her eye line, covers her eyes and runs off both edges of the screen, carrying `{{PERSON_1}}`. Where the cursor (or a finger) touches the bar it opens a sliver with lime edges and closes again. The bar sits in the photo's own coordinate box (eye line measured in the crop: `--eye-x`, `--eye-y`, `--eye-band`, `--eye-tilt` in `styles.css`), so it stays on her eyes at every size.
    **She comes apart** (`apart.js`). The hero holds for about one screen of scrolling while the photo turns into several thousand characters taken from the letter below, and the headline becomes "Now you see it." then "Now you don't." The characters drift, then each flies to its own place in the letter, and the bar over her eyes straightens and lands as the bar you drag. Skipped with reduced motion, without JavaScript, or if anything in it fails (`no-apart` on `<html>`).
 2. **The letter.** "Redact a letter of demand." Drag the black bar down a made-up letter (or press "Redact all", tap a detail, or use the arrow keys on the focused bar). Each detail flashes lime, then becomes a black tag. "Reset" puts them back. Exactly 24 details; the counter and the Cloak message in section 3 both say 24.
-3. **With Claude, labelled "Planned".** Three lines: Lawyer, Cloak ("24 sensitive details detected. Review before sharing."), Claude's tagged draft. "Restore identities" opens the local version with the real details. Claude is named in plain text only; no Anthropic logo.
+3. **With Claude, labelled "In testing".** Three lines: Lawyer, Cloak ("24 sensitive details detected. Review before sharing."), Claude's tagged draft. "Restore identities" opens the local version with the real details. Claude is named in plain text only; no Anthropic logo.
 4. **Privacy.** "Some things are better left unseen." with a bar behind "unseen.", then the four points, each with its key phrase on a black bar, and "Cloak cannot promise to find every detail. A person checks before anything is shared."
 5. **The close.** Black: "Your client's name is none of AI's business." and "Request pilot access".
 
@@ -34,7 +34,7 @@ preview/       screenshots from the last visual check, and wordmark-variants.jpg
 1. **Contact email: ONE constant.** In `main.js`, set `CONTACT_EMAIL` at the top (now `support@lawgistics.my`; the links in `index.html` carry the same address for visitors without JavaScript, so change both). Every "Request pilot access" link and the address on the closing screen are filled from it. Without JavaScript the links jump to the closing screen.
 2. **Domain in the share image tag.** In `index.html`, change `https://cloak-by-lawgistics.netlify.app/assets/og-image.jpg` to the real domain once it is connected, in the `og:image` meta tag.
 3. **Privacy and terms** are DRAFT, flagged "Draft, for review by an advocate". Have an advocate review and complete them (including governing law), then remove the flag and the note.
-4. **The connector for Claude is planned, not built.** Keep the "Planned" label until it ships. The terms page says the same.
+4. **The connector for Claude is built but not released.** Keep the "In testing" label until it has passed the owner's test and shipped. The terms page says the same.
 
 ## Keeping it true
 
