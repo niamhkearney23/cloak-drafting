@@ -106,6 +106,22 @@ main:focus{outline:none}
 .btn-text{font:700 1.0625rem/1 var(--f);padding:18px 4px;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:6px}
 .btn-text:hover{text-decoration-color:var(--lime)}
 
+/* ---------- request pilot access: the panel ---------- */
+.ask{width:min(620px,calc(100vw - 2 * var(--gut)));max-height:calc(100dvh - 32px);overflow:auto;margin:auto;padding:clamp(24px,5vw,44px);border:0;border-top:14px solid var(--black);background:var(--white);color:var(--black)}
+.ask::backdrop{background:rgba(6,18,12,.82)}
+.ask-h{font-weight:700;font-size:clamp(2.1rem,6vw,3.2rem);line-height:.92;letter-spacing:-.05em;padding-right:48px}
+.ask-p{margin-top:16px;font-size:1.0625rem;line-height:1.42;color:var(--ink-2);max-width:30em}
+.ask-ways{display:flex;flex-wrap:wrap;gap:10px;margin-top:26px}
+.ask-ways .btn{flex:1 1 130px;justify-content:center}
+.ask .btn-dark::before{background:var(--green)}
+.ask-copy{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 20px;margin-top:26px;border-top:2px solid var(--black);padding-top:8px}
+.ask-addr{font:500 1rem/1.4 var(--mono);user-select:all;-webkit-user-select:all}
+.ask-x{position:absolute;right:12px;top:12px;width:48px;height:48px}
+.ask-x::before,.ask-x::after{content:"";position:absolute;left:12px;right:12px;top:23px;height:3px;background:var(--black);transform:rotate(45deg)}
+.ask-x::after{transform:rotate(-45deg)}
+.ask :focus-visible{outline-color:var(--black)}
+@media (hover:hover){.ask .btn-dark:hover{color:var(--white)}}
+
 /* ---------- 01 the opening ---------- */
 .hero{
   --pw:max(56vw, calc((100svh - var(--hdr) - var(--ptop)) * var(--ph-ratio) + 8px));

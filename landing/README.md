@@ -31,7 +31,7 @@ preview/       screenshots from the last visual check, and wordmark-variants.jpg
 
 ## Things the owner must fill in
 
-1. **Contact email: ONE constant.** In `main.js`, set `CONTACT_EMAIL` at the top (now `support@lawgistics.my`; the links in `index.html` carry the same address for visitors without JavaScript, so change both). Every "Request pilot access" link and the address on the closing screen are filled from it. Without JavaScript the links jump to the closing screen.
+1. **Contact email: ONE constant.** In `main.js`, set `CONTACT_EMAIL` at the top (now `support@lawgistics.my`; the links in `index.html` carry the same address for visitors without JavaScript, so change both). Every "Request pilot access" link and the address on the closing screen are filled from it. The buttons open a small panel (Gmail, Outlook, mail app, or copy the address), because a plain `mailto:` link does nothing on a computer with no mail app. The panel collects nothing. Without JavaScript the links are plain `mailto:` links.
 2. **Domain in the share image tag.** In `index.html`, change `https://cloak-by-lawgistics.netlify.app/assets/og-image.jpg` to the real domain once it is connected, in the `og:image` meta tag.
 3. **Privacy and terms** are DRAFT, flagged "Draft, for review by an advocate". Have an advocate review and complete them (including governing law), then remove the flag and the note.
 4. **The connector for Claude is built but not released.** Keep the "In testing" label until it has passed the owner's test and shipped. The terms page says the same.

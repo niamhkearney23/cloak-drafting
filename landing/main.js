@@ -19,9 +19,71 @@
   var timeout = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };
 
   /* ---------- contact links ---------- */
+  var CONTACT_BODY = "Hi, we would like to try Cloak.\n\nFirm:\nName:\nNumber of lawyers:\nWindows or Mac:\n";
+  var enc = encodeURIComponent;
+  var MAILTO = "mailto:" + CONTACT_EMAIL + "?subject=" + enc(CONTACT_SUBJECT) + "&body=" + enc(CONTACT_BODY);
+  /* A mailto link does nothing on a computer with no mail app, so the buttons open a panel that always works.
+     Nothing is collected here: every choice ends in the visitor's own email. */
+  var ask = null;
+  var buildAsk = function () {
+    var make = function (tag, cls, text) {
+      var el = document.createElement(tag);
+      if (cls) el.className = cls;
+      if (text) el.textContent = text;
+      return el;
+    };
+    var d = make("dialog", "ask");
+    d.setAttribute("aria-labelledby", "askH");
+    var x = make("button", "ask-x"); x.type = "button"; x.setAttribute("aria-label", "Close");
+    var h = make("h2", "ask-h", "Request pilot access"); h.id = "askH";
+    var p = make("p", "ask-p", "Choose how you send email. The message is started for you: add your firm and press send.");
+    var ways = make("div", "ask-ways");
+    [["Gmail", "https://mail.google.com/mail/?view=cm&fs=1&to=" + enc(CONTACT_EMAIL) + "&su=" + enc(CONTACT_SUBJECT) + "&body=" + enc(CONTACT_BODY), true],
+     ["Outlook", "https://outlook.office.com/mail/deeplink/compose?to=" + enc(CONTACT_EMAIL) + "&subject=" + enc(CONTACT_SUBJECT) + "&body=" + enc(CONTACT_BODY), true],
+     ["Mail app", MAILTO, false]].forEach(function (w) {
+      var a = make("a", "btn btn-dark btn-sm", w[0]);
+      a.href = w[1];
+      if (w[2]) { a.target = "_blank"; a.rel = "noopener noreferrer"; }
+      ways.appendChild(a);
+    });
+    var row = make("div", "ask-copy");
+    var addr = make("span", "ask-addr", CONTACT_EMAIL);
+    var copy = make("button", "btn-text", "Copy address"); copy.type = "button";
+    var said = make("p", "sr-only"); said.setAttribute("aria-live", "polite");
+    copy.addEventListener("click", function () {
+      var done = function (ok) {
+        copy.textContent = ok ? "Copied" : "Press Ctrl or Cmd + C";
+        said.textContent = ok ? "Address copied." : "Address selected.";
+        setTimeout(function () { copy.textContent = "Copy address"; }, 2400);
+      };
+      var byHand = function () {
+        var r = document.createRange(); r.selectNodeContents(addr);
+        var sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(r);
+        var ok = false;
+        try { ok = document.execCommand("copy"); } catch (e) { /* left selected */ }
+        done(ok);
+      };
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(CONTACT_EMAIL).then(function () { done(true); }, byHand);
+      else byHand();
+    });
+    row.appendChild(addr); row.appendChild(copy);
+    x.addEventListener("click", function () { d.close(); });
+    d.addEventListener("click", function (e) { if (e.target === d) d.close(); });
+    [x, h, p, ways, row, said].forEach(function (el) { d.appendChild(el); });
+    document.body.appendChild(d);
+    return d;
+  };
   $$("[data-contact]").forEach(function (a) {
-    a.setAttribute("href", "mailto:" + CONTACT_EMAIL + "?subject=" + encodeURIComponent(CONTACT_SUBJECT));
+    a.setAttribute("href", MAILTO);
     if (a.hasAttribute("data-contact-text")) a.textContent = CONTACT_EMAIL;
+    if (typeof HTMLDialogElement !== "function") return;
+    a.setAttribute("aria-haspopup", "dialog");
+    a.addEventListener("click", function (e) {
+      if (e.metaKey || e.ctrlKey || e.shiftKey) return;
+      e.preventDefault();
+      ask = ask || buildAsk();
+      if (!ask.open) ask.showModal();
+    });
   });
 
   /* ---------- header hides on the way down, returns on the way up ---------- */
