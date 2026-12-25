@@ -18,7 +18,7 @@ lists the parts for that system.
 1. ELECTRON
 ===============================================================================
 
-Electron 33.4.11
+Electron 45.8.2
 Licence: MIT
 Source: https://github.com/electron/electron
 

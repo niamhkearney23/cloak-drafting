@@ -5,6 +5,7 @@
   "description": "Cloak for the desktop: cloaks a folder of documents on this machine. Nothing leaves the computer.",
   "type": "module",
   "scripts": {
+    "postinstall": "install-electron",
     "test": "node --test test/*.test.js",
     "app": "electron .",
     "dist": "electron-builder --publish never",
@@ -26,8 +27,8 @@
     "wordlist-english": "^1.2.1"
   },
   "devDependencies": {
-    "electron": "^33.4.11",
-    "electron-builder": "^25.1.8",
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0",
     "playwright-core": "^1.65.0"
   },
   "main": "app/main.js",

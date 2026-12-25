@@ -13,7 +13,7 @@ network connection" below).
 | Installed size | about 0.5 GB, about 760 files | about 0.5 GB |
 | For one user (default, no admin rights) | `%LOCALAPPDATA%\Programs\Cloak` | drag to `~/Applications` |
 | For everyone on the computer (admin) | `C:\Program Files\Cloak` | drag to `/Applications` |
-| Runs on | Windows 10 or 11, 64-bit (x64; Windows on Arm runs it through emulation, more slowly) | Apple Silicon Macs (M1 or later) only: there is no Intel build yet |
+| Runs on | Windows 10 or 11, 64-bit (x64; Windows on Arm runs it through emulation, more slowly) | Apple Silicon Macs (M1 or later) with macOS 13 (Ventura) or later: there is no Intel build yet |
 
 The installers are **not code-signed yet** (see `signing.md`): Windows shows
 "Unknown publisher" and macOS refuses to open the app until they are.

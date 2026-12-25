@@ -183,12 +183,21 @@ test('nothing real is stored in the matter folder, the cache, the log or temp fi
   const files = await walk(dir);
   assert.ok(files.some((f) => f.includes(`${path.sep}cache${path.sep}`)), 'there is a cache');
   assert.ok(files.length > 20);
+  const s = await openMatter({ dir, password: PASSWORD, user: 'lawyer-one' });
   for (const f of files) {
-    const raw = (await readFile(f)).toString('latin1');
-    assert.deepEqual(realValuesIn(raw), [], `real value in ${path.relative(dir, f)}`);
-    // Cache file names say nothing about the original file.
-    if (f.endsWith('.enc')) assert.match(path.basename(f), /^[0-9a-f]{64}\.enc$/);
+    const buf = await readFile(f);
+    let found = realValuesIn(buf.toString('latin1'));
+    if (f.endsWith('.enc')) {
+      // Cache file names say nothing about the original file.
+      assert.match(path.basename(f), /^[0-9a-f]{64}\.enc$/);
+      // Every byte is accounted for: the mark (4), the nonce (12), the seal (16) and the encrypted contents. Nothing sits beside them.
+      assert.equal(buf.length, 4 + 12 + 16 + Buffer.byteLength(JSON.stringify(s.crypto.decrypt(buf))), `only encrypted contents in ${path.relative(dir, f)}`);
+      // Encrypted bytes are random, so once in a while three or four of them spell "Tan" or "Lim". Longer values never do.
+      found = found.filter((v) => v.length > 4);
+    }
+    assert.deepEqual(found, [], `real value in ${path.relative(dir, f)}`);
   }
+  await s.close();
   assert.deepEqual(realValuesIn((await readdir(dir)).join(' ')), []);
   // No lock is left once everyone has closed the matter.
   await assert.rejects(stat(path.join(dir, 'matter.lock')));
