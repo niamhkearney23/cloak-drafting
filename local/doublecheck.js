@@ -25,9 +25,9 @@
 // No AI is used. Findings carry the real text so that a person can judge them
 // on this computer. They are never written into an exported file or the log.
 
-import { TOKEN_RE, PATTERNS, FORWARD_DETECTORS, findAddresses, isStop, norm } from './engine.js';
+import { TOKEN_RE, PATTERNS, FORWARD_DETECTORS, findAddresses, isStop, lowercaseNames, norm } from './engine.js';
 import { Facts, findDates, findAmounts, findSheetAmounts, findPlaces, findCourts, findProjects, findJobs } from './facts.js';
-import { NAME_WORDS, CHINESE_SURNAMES, MALAY_NAMES, INDIAN_NAMES, ENGLISH_NAMES, AMBIGUOUS, GENERIC_PARTS, HONOURS, ORDINARY, KIN_TITLES, BIRTH_ORDER } from './names.js';
+import { NAME_WORDS, CHINESE_SURNAMES, MALAY_NAMES, INDIAN_NAMES, ENGLISH_NAMES, AMBIGUOUS, GENERIC_PARTS, HONOURS, ORDINARY, FIRST_NAME_WORDS, AFTER_NAME, KIN_TITLES, BIRTH_ORDER } from './names.js';
 import { AI_RULES } from './context.js';
 
 // ---------------------------------------------------------------- basics
@@ -505,6 +505,15 @@ function nameFinds(text, ctx, { prose }) {
       if (titled.some((t) => t.upper)) continue;
       if (s.length === 1 && s[0].initial) continue;
       if (titled.some((t) => letterCount(t.text) >= 2 && !stopWord(t.text) && !ctx.decided.has(t.plain) && !DOC_WORDS.has(t.plain))) add('caps', s);
+    }
+  }
+  if (prose) {
+    // E. Names from the lists written in lowercase ("siti aminah"), and a first name that is also an ordinary
+    // word where what follows reads as a person ("Grace has the keys").
+    for (const f of lowercaseNames(masked)) if (!ctx.decided.has(f.value)) finds.push({ check: 'name', rule: 'list', ...f });
+    for (const m of masked.matchAll(/(?<![\p{L}\p{N}_])(\p{Lu}\p{Ll}+)[ \t]+([\p{L}'’]+)/gu)) {
+      const low = m[1].toLowerCase();
+      if (FIRST_NAME_WORDS.has(low) && AFTER_NAME.has(m[2].toLowerCase()) && sentenceStart(masked, m.index) && !ctx.decided.has(low)) finds.push({ check: 'name', rule: 'list', start: m.index, end: m.index + m[1].length, value: m[1] });
     }
   }
   // One finding per place: a title or particle find wins over a list or capitals find on the same words.

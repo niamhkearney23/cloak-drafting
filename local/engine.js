@@ -16,7 +16,7 @@
 import { Facts } from './facts.js';
 import { findUnusual } from './unusual.js';
 import { createRequire } from 'node:module';
-import { CHINESE_SURNAMES, AMBIGUOUS, NAME_WORDS, GENERIC_PARTS, GENERIC_TITLES, HONOURS, NOT_NAMES, KIN_TITLES, BIRTH_ORDER, ORDINARY, AFTER_NAME, DETERMINERS, LABEL_WORDS, ROLE_NOUNS, PERSON_HEADERS } from './names.js';
+import { CHINESE_SURNAMES, AMBIGUOUS, NAME_WORDS, GENERIC_PARTS, GENERIC_TITLES, HONOURS, NOT_NAMES, KIN_TITLES, BIRTH_ORDER, ORDINARY, FIRST_NAME_WORDS, AFTER_NAME, DETERMINERS, LABEL_WORDS, ROLE_NOUNS, PERSON_HEADERS } from './names.js';
 
 const require = createRequire(import.meta.url);
 const { Cloak, findSuspects, isCommonWord, TOKEN_RE, DETECTORS } = require('../public/cloak.js');
@@ -155,6 +155,9 @@ export function findAddresses(text) {
       pieces++;
       if (from > 0) break;
     }
+    // "...(NRIC ...) of 27, Jalan Ampang": what comes before the comma is not an address, but the house number at its end belongs to the street.
+    const house = pieces > 0 && /\b(?:at|di|of|alamat|address(?:ed)?)\s+(\d+[A-Z]?(?:[-/]\d+[A-Z]?)*\s*,\s*)$/i.exec(text.slice(Math.max(0, start - 40), start));
+    if (house) start -= house[1].length;
     if (pieces > 0) spans.push({ type: 'ADDRESS', start, end: m.index + m[0].length });
   }
   // Streets mentioned without a postcode: "at Jalan Tun Razak".
@@ -773,6 +776,34 @@ export function ordinaryUse(text, start, end) {
 
 // Words before a lowercase name that show it is a person: "ask kala", "met kala".
 const LOWER_CUES = new Set('ask asked tell told call called cc met meet with inform informed tanya beritahu bagitahu suruh minta panggil jumpa from'.split(' '));
+
+/**
+ * Lowercase words that are only ever names: "siti aminah", "lim chee keong",
+ * "halimah". Taken from the name lists. At least one word of the run must be a
+ * name of four letters or more that is not also an ordinary word, a title or a
+ * common first part ("siti"); a lone Chinese surname ("chong") counts too.
+ */
+const LOWER_WORDS = new Set(['pang', 'thong', 'bong', 'cham', 'malar', 'jasmine', 'ling', 'kang']); // on the lists, but words when in lowercase
+export function lowercaseNames(text) {
+  const out = [];
+  const listed = (w) => isNameWord(w) && !isStop(w) && !NOT_NAMES.has(w) && !TITLE_WORDS.has(w);
+  const sure = (w) => w.length >= 4 && listed(w) && !LOWER_WORDS.has(w) && !ORDINARY.has(w) && !AMBIGUOUS.has(w) && !GENERIC_PARTS.has(w);
+  const run = /(?<![\p{L}\p{N}_@.\/'’-])\p{Ll}{2,}(?:[ \t]+(?:a\/[lp]|[sd]\/o|\p{Ll}{2,}))*/gu;
+  for (const m of text.matchAll(run)) {
+    const words = [...m[0].matchAll(/\S+/g)].map((w) => ({ w: w[0], at: m.index + w.index, name: listed(w[0]), particle: PARTICLE_WORD.test(w[0]) }));
+    // The last word may run on into an address or a user name ("salim@", "salim.co", "salim_2").
+    if (/^(?:[\p{L}\p{N}_@\/'’-]|\.[\p{L}\p{N}])/u.test(text.slice(m.index + m[0].length))) words.pop();
+    for (let i = 0; i < words.length; i++) {
+      if (!words[i].name) continue;
+      let j = i;
+      while (j + 1 < words.length && (words[j + 1].name || (words[j + 1].particle && words[j + 2]?.name))) j += words[j + 1].name ? 1 : 2;
+      const part = words.slice(i, j + 1);
+      if (part.some((p) => sure(p.w))) out.push({ start: part[0].at, end: part.at(-1).at + part.at(-1).w.length, value: text.slice(part[0].at, part.at(-1).at + part.at(-1).w.length) });
+      i = j;
+    }
+  }
+  return out;
+}
 
 /** A lowercase ordinary word that is also a known name: do the words around it read as the person? */
 function lowerNameContext(text, start, end) {
@@ -1532,9 +1563,16 @@ export class Matter {
     // open a new file") is not caught by the check for capitals mid-sentence.
     const starts = new Map();
     for (const m of plain.matchAll(/(?:^|[.!?:;][ \t]+|\n[ \t]*(?:[-•*][ \t]*)?)(\p{Lu}\p{Ll}+)(?=[ \t]+\p{Ll})/gu)) {
-      if (isNameWord(m[1]) && !AMBIGUOUS.has(m[1].toLowerCase()) && !isStop(m[1])) starts.set(m[1], (starts.get(m[1]) || 0) + 1);
+      const low = m[1].toLowerCase();
+      // "Grace has the keys": a first name that is also an ordinary word, where what follows reads as a person.
+      const reads = FIRST_NAME_WORDS.has(low) && AFTER_NAME.has(/^[ \t]+([\p{L}'’]+)/u.exec(plain.slice(m.index + m[0].length))?.[1].toLowerCase());
+      if (((isNameWord(m[1]) && !AMBIGUOUS.has(low)) || reads) && !isStop(m[1])) starts.set(m[1], (starts.get(m[1]) || 0) + 1);
     }
     for (const [t, count] of starts) if (!safe.has(t.toLowerCase()) && !list.some((s) => s.text === t)) list.push({ text: t, count });
+    // Names nobody has introduced, written in lowercase in a chat or a note: "transfer to siti aminah".
+    const lower = new Map();
+    for (const f of lowercaseNames(plain)) lower.set(f.value, (lower.get(f.value) || 0) + 1);
+    for (const [t, count] of lower) if (!safe.has(t) && !list.some((s) => s.text === t)) list.push({ text: t, count });
     return list;
   }
 

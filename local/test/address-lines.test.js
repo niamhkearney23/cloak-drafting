@@ -24,3 +24,13 @@ test('words before a dash or bracket are not swallowed into the address', () => 
   const out2 = cloak('I, Ali, of No. 12, Jalan Ampang, 50450 Kuala Lumpur, state:');
   assert.match(out2, /of \{\{ADDRESS_\d+\}\}/);
 });
+
+test('the house number after "of" goes with a full address, whatever comes before it', () => {
+  for (const text of [
+    'Puan Rosnah binti Yusof (NRIC 700101-10-5544) of 31, Jalan Melur 6, 43000 Kajang, Selangor',
+    'THIS AGREEMENT is dated the first day of the month and made between Puan Rosnah binti Yusof (NRIC 700101-10-5544) of 31, Jalan Melur 6, 43000 Kajang, Selangor',
+    'The tenant lives at 8A, Lorong Cengal 2, 11600 George Town',
+    'beralamat di 14-2, Jalan Tun Sambanthan, 50470 Kuala Lumpur',
+  ]) assert.match(cloak(text), /(?:of|at|di) \{\{ADDRESS_\d+\}\}/, cloak(text));
+  assert.match(cloak('A total of 31, 43000 Kajang'), /total of 31/, 'a number with no street after it stays');
+});

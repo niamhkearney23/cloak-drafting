@@ -387,6 +387,13 @@ test('pattern sweep and leftover names are fresh: dates, amounts and provisions 
   assert.deepEqual(values, ['name:Kumar a/l Velu', 'name:Rohani', 'name:Siti Zainab', 'name:ZAINAB', 'pattern:012-345 6789', 'pattern:x.y@mail.example'].sort());
 });
 
+test('leftover names: a listed name in lowercase and a first name that is an ordinary word are found; ordinary text is not', () => {
+  const m = matterOf('Nothing to learn here.', 'standard');
+  const text = 'pls bank in to norhayati salleh today.\nHazel called the bank. The grace period is over. Hope this helps.';
+  const values = doubleCheck(m, [unitOf(text)]).groups.map((g) => `${g.check}:${g.value}`).sort();
+  assert.deepEqual(values, ['name:Hazel', 'name:norhayati salleh']);
+});
+
 test('informal titles stay in the text, as in the first pass: the name after one is found, the title alone is not', () => {
   const m = matterOf('Nothing to learn here.', 'standard');
   m.cloak.register('PERSON_1.SURNAME', 'Lee');

@@ -105,6 +105,16 @@ handled with care:
   files, more often than with a capital, is treated the same way, so a person
   called Said or Page does not make every "said" or "page" disappear.
 
+**Names nobody has introduced.** These are not hidden on a guess. They go on
+the "not sure" list, and the double check looks for them again:
+
+- A name from the name lists written in lowercase: "transfer to siti aminah",
+  "lim chee keong will sign". At least one word must be a name of four letters
+  or more that is not also an ordinary word.
+- A first name that is also an ordinary word (`FIRST_NAME_WORDS` in
+  `names.js`) at the start of a sentence, when the next word reads as a
+  person: "Grace has the keys". "Grace period" is left alone.
+
 ## What it still misses or gets wrong
 
 These are known and measured. None of them is fixed by the rules above.
@@ -128,8 +138,9 @@ These are known and measured. None of them is fixed by the rules above.
   visible: "Azura binti Mat Saman" leaves "Saman" (a summons).
 - **A single name with no clue at all**: no title, role, list, heading, chat
   label, signature or other mention ("Joko said so" when Joko appears
-  nowhere else). Flagged if capitalised in mid-sentence; missed if in
-  lowercase, or at the start of a sentence and not in the name lists.
+  nowhere else). Flagged if capitalised in mid-sentence, or in lowercase or
+  at the start of a sentence when it is in the name lists; missed if it is
+  not in the lists, or is an ordinary word in lowercase ("ask rose").
 - **Over-hiding that remains.** A sentence that starts with a verb before a
   name ("Ask Firdaus whether...") can be learned as one name, "Ask Firdaus";
   because known names are now found in lowercase, the word "ask" was then

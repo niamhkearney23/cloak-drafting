@@ -304,3 +304,30 @@ test('titles still read the same after the pattern was made unambiguous', () => 
   assert.match(out[0], /Pak Cik \{\{PERSON_\d+\}\}/);
   assert.match(out[0], TAG);
 });
+
+// ---------------------------------------------------------------- names nobody has introduced
+
+test('a name in lowercase that nobody has introduced is asked about, not missed', () => {
+  for (const [text, name] of [
+    ['pls bank in to norhayati salleh today', 'norhayati salleh'],
+    ['the keys are with goh siew ling now', 'goh siew ling'],
+    ['suruh kamarul datang esok', 'kamarul'],
+    ['rosnah binti yusof will sign', 'rosnah binti yusof'],
+    ['spoke to suresh a/l maniam', 'suresh a/l maniam'],
+  ]) assert.ok(cloak([text]).unsure[0].includes(name), `${text} => ${cloak([text]).unsure[0]}`);
+});
+
+test('ordinary lowercase writing raises no names', () => {
+  for (const text of [
+    'the grace period is long and the rent may be paid in may or june, with a joy that will not fade',
+    'sila hantar surat kepada pejabat tanah dan bayar sewa pada hari ini, terima kasih',
+    'see www.salim-trading.example/hassan and user_faizal or kamarul@mail.example',
+    'jasmine tea and a low wall by the hall',
+  ]) assert.deepEqual(cloak([text]).unsure[0].filter((w) => w === w.toLowerCase()), [], text);
+});
+
+test('a first name that is an ordinary word is asked about at the start of a sentence only when it reads as a person', () => {
+  assert.ok(cloak(['All done. Hazel called the bank.']).unsure[0].includes('Hazel'));
+  assert.ok(cloak(['Ruby said the lift is broken.']).unsure[0].includes('Ruby'));
+  for (const text of ['Grace period over already.', 'Hope this helps.', 'Mark the pallets.', 'Bill of quantities attached.']) assert.deepEqual(cloak([text]).unsure[0], [], text);
+});

@@ -106,6 +106,17 @@ export const ORDINARY = words(`
   low saw son sun wee woo hew lye ting yam sue chew chow
 `);
 
+// The words of ORDINARY that are common first names. One that starts a
+// sentence and is followed by a word of AFTER_NAME ("Grace has the keys") is
+// asked about even when nobody of that name is known in the matter.
+export const FIRST_NAME_WORDS = words(`
+  grace hope faith joy rose mark bill ray sunny frank dawn summer autumn amber ruby pearl jade crystal iris lily daisy holly ivy
+  violet heather hazel olive sandy rusty chase dale dean drew earl gene glen grant guy hunter jack jean lance max miles pat penny
+  rob rocky rod wade bob bud carol christian constance patience prudence charity mercy melody harmony serenity angel
+  indah murni intan permata mutiara suria bulan bintang fajar kasih ayu dewi wira iman amal ihsan rahmat hidayah hakim zahir budi
+  melati mawar ros kala mala maya nila bala suri amin dan rahim
+`);
+
 // Words that often come straight after a person's name ("Mark said", "May is
 // preparing", "Will to remeasure"). A capitalised ordinary-word name at the
 // start of a sentence followed by one of these is read as a name.

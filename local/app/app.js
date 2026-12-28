@@ -569,7 +569,7 @@
       ? (d.unsure.length ? { text: `decide the ${plural(d.unsure.length, 'word', 'words')} Cloak is not sure about`, tab: 'unsure' }
         : joined ? { text: `confirm the ${plural(joined, 'joined name', 'joined names')}`, tab: 'joined' }
         : { text: 'finish the review', tab: null })
-      : state.exported ? { text: 'nothing more to do. Your cloaked copies are ready', tab: null, done: true }
+      : state.exported ? { text: 'read every cloaked copy before you share it. Names can still be missed', tab: null, done: true }
       : !c.ran ? { text: 'run the double check', tab: 'check' }
       : !c.passed ? { text: `decide the ${plural(c.counts.undecided, 'finding', 'findings')} the double check found`, tab: 'check' }
       : toConfirm ? { text: `confirm what is hidden: tick ${plural(toConfirm, 'group', 'groups')}`, tab: 'confirm' }
@@ -1193,9 +1193,9 @@
     // Files that fail come first; the findings come before the list of files.
     const units = [...c.units.filter((u) => u.status === 'fail'), ...c.units.filter((u) => u.status !== 'fail')];
     const failing = c.counts.filesFailing;
-    panel(`<div id="check-summary" class="result ${c.passed ? 'is-pass' : 'is-todo'}">${c.passed ? '<span class="chip cloaked">Passed</span>' : '<span class="chip partial">Not passed yet</span>'}
-        <p class="result-line">${c.passed ? 'Passed. Nothing is left to decide.' : `${plural(c.counts.undecided, 'thing', 'things')} to decide.`}</p>
-        <p class="result-sub">${c.passed ? 'You can export now.' : 'Hide each one, or say it is fine. Export waits until every one is decided.'} <span class="muted">Checked ${esc(c.whenText)} by ${esc(c.by)}: ${plural(c.counts.files, 'file', 'files')}, ${plural(c.counts.places, 'finding', 'findings')}.</span></p></div>
+    panel(`<div id="check-summary" class="result ${c.passed ? 'is-pass' : 'is-todo'}">${c.passed ? '<span class="chip cloaked">Checked</span>' : '<span class="chip partial">Not finished yet</span>'}
+        <p class="result-line">${c.passed ? 'The double check found nothing more to decide.' : `${plural(c.counts.undecided, 'thing', 'things')} to decide.`}</p>
+        <p class="result-sub">${c.passed ? 'It is not perfect and can miss a name. Read every cloaked copy yourself before you share it.' : 'Hide each one, or say it is fine. Export waits until every one is decided.'} <span class="muted">Checked ${esc(c.whenText)} by ${esc(c.by)}: ${plural(c.counts.files, 'file', 'files')}, ${plural(c.counts.places, 'finding', 'findings')}.</span></p></div>
       ${intro}
       <div class="dc-stats"><div class="dc-stat"><span class="n">${num(c.counts.files)}</span><span class="l">files checked</span></div><div class="dc-stat good"><span class="n">${num(c.counts.files - failing)}</span><span class="l">passed</span></div><div class="dc-stat"><span class="n">${num(failing)}</span><span class="l">failed</span></div><div class="dc-stat${c.counts.undecided ? ' todo' : ''}"><span class="n">${num(c.counts.undecided)}</span><span class="l">findings still to decide</span></div></div>
       <p class="show-real mb-3">${icon('eye', 'md')}The real words show on this screen only. Nothing here is exported.</p>
@@ -1205,7 +1205,7 @@
           <div class="why">${tags(g.what)}</div></div>
           ${g.undecided ? `<div class="row tight">${g.fixable ? `${g.check === 'name' ? `<label class="vh" for="dck${i}">Hide it as</label><select class="merge" id="dck${i}" data-dc-kind="${i}"><option value="PERSON" ${g.hideAs === 'PERSON' ? 'selected' : ''}>as a person</option><option value="COMPANY" ${g.hideAs === 'COMPANY' ? 'selected' : ''}>as a company</option><option value="OTHER" ${g.hideAs === 'OTHER' ? 'selected' : ''}>as something else</option></select>` : ''}<button class="btn primary small" data-dc-hide="${i}" type="button">Hide it</button>` : ''}<button class="btn small" data-dc-fine="${i}" type="button">It is fine</button></div>`
           : `<div class="receipt"><span class="chip pass">Marked fine</span>${decided(g) ? `<span><b>${esc(decided(g).by)}</b>, ${esc(decided(g).whenText)}</span>` : ''}</div>`}</div>
-        <div class="places">${g.places.map(where).join('')}${g.more ? `<div class="place"><div class="loc">and ${g.more} more</div></div>` : ''}</div></article>`).join('') : `<div id="check-clean">${empty('shield', 'Nothing was found', 'Nothing was found. Every file passes.')}</div>`}</div></div>`);
+        <div class="places">${g.places.map(where).join('')}${g.more ? `<div class="place"><div class="loc">and ${g.more} more</div></div>` : ''}</div></article>`).join('') : `<div id="check-clean">${empty('shield', 'No findings', 'This check found nothing more. Names can still be missed, so read every cloaked copy.')}</div>`}</div></div>`);
     on('[data-dc-hide]', 'click', (e) => {
       const i = +e.currentTarget.dataset.dcHide;
       decide(c.groups[i].key, 'hide', main.querySelector(`[data-dc-kind="${i}"]`)?.value);
