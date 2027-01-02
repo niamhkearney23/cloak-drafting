@@ -198,16 +198,17 @@
     quickState.licensed = got.licensed;
     quickState.keeps = got.keeps;
     const docs = got.documents;
-    show(`<div class="wide has-finish" id="quick-start"><div class="stage-body">
-      <div class="q-head"><h1>Paste it here</h1><p class="leadline">A letter, an email or a WhatsApp chat. Or <button class="link" id="q-files" type="button">choose a file</button>, or drop one on this window.</p></div>
-      ${error ? message(error) : ''}${problem ? message(problem) : ''}
+    show(`<div class="wide has-finish q-screen" id="quick-start"><div class="stage-body">
+      <div class="q-rail"><h1>Paste it <span class="q-block">here</span></h1><p class="leadline">A letter, an email or a WhatsApp chat.</p>
+        <p class="q-or"><button class="btn" id="q-files" type="button">${icon('file')}Choose a file</button><span>or drop one on this window.</span></p>
+        <label class="q-option"><input type="checkbox" id="q-strict" ${quickState.strict ? 'checked' : ''}><span>Hide dates, amounts and places too</span></label></div>
+      <div class="q-paper">${error ? message(error) : ''}${problem ? message(problem) : ''}
       <label class="vh" for="q-text">The text to cloak</label>
       <textarea id="q-text" class="q-paste" spellcheck="false">${esc(quickState.text)}</textarea>
-      <label class="q-option"><input type="checkbox" id="q-strict" ${quickState.strict ? 'checked' : ''}><span>Hide dates, amounts and places too</span></label>
       ${docs.length ? `<section class="q-earlier" aria-labelledby="q-earlier-h"><h2 id="q-earlier-h">Waiting for the AI's answer?</h2>
         <ul id="q-docs">${docs.slice(0, 30).map((d) => `<li><span class="q-title">${escL(d.title)}</span><span class="muted small">${esc(d.whenText)}</span><button class="btn small" type="button" data-q-answer="${esc(d.id)}" data-title="${esc(d.title)}">Put the names back</button><button class="link" type="button" data-q-remove="${esc(d.id)}" data-title="${esc(d.title)}">Delete</button></li>`).join('')}</ul></section>` : ''}
       ${whatIs(`<p>Cloak makes an encrypted key for each quick document, so it can put the real names back later. ${got.keeps ? 'The key stays on this computer, locked by the computer\'s own protected store. There is no password to remember, and no recovery code: if this computer is lost, the key is lost too. Delete a document above to delete its key.' : '<b>This computer has no protected store, so the key is not kept.</b> It is deleted when you leave the page.'}</p><p>The document itself is not kept. For a big file, or work you share with others, use "Cloak a whole matter" on the home screen.</p>`, 'What does Cloak keep?')}
-      </div>${actionBar('', `<button class="btn" id="q-home" type="button">Back</button><button class="btn primary" id="q-go" type="button" ${quickState.text.trim() ? '' : 'disabled'}>Cloak it</button>`)}</div>`);
+      </div></div>${actionBar('', `<button class="btn" id="q-home" type="button">Back</button><button class="btn primary" id="q-go" type="button" ${quickState.text.trim() ? '' : 'disabled'}>Cloak it</button>`)}</div>`);
     const box = document.getElementById('q-text');
     on('#q-text', 'input', () => { quickState.text = box.value; document.getElementById('q-go').disabled = !box.value.trim(); });
     on('#q-strict', 'change', (e) => { quickState.strict = e.target.checked; });
@@ -225,7 +226,7 @@
 
   async function quickRead({ text = '', files = null }) {
     if (pending) return;
-    show('<div class="narrow"><p class="q-reading" role="status"><span class="spinner" aria-hidden="true"></span> Reading it and hiding what it finds. A scan takes longer.</p></div>');
+    show('<div class="wide q-screen" id="quick-reading"><div class="stage-body"><div class="q-rail"><h1>Reading <span class="q-block">it</span></h1><p class="leadline" role="status">A scan takes longer than a letter.</p></div><div class="q-paper"><div class="q-sheet q-wait" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div></div></div></div>');
     try {
       // A file dropped on the welcome screen comes straight here: learn first whether the key can be kept, and the licence.
       const desk = await call('quickList');
@@ -274,21 +275,20 @@
     const peek = !!old?.classList.contains('peek');
     const test = old ? !!document.getElementById('q-test')?.checked : v.testMatter;
     const needTest = !quickState.licensed;
-    show(`<div class="wide has-finish${peek ? ' peek' : ''}" id="quick-page"><div class="stage-body">
-      <div class="q-head"><h1>Read it once</h1><p class="leadline"><b>Click a word</b> to hide it. <b>Click a black bar</b> to show it again.</p></div>
+    show(`<div class="wide has-finish q-screen${peek ? ' peek' : ''}" id="quick-page"><div class="stage-body">
+      <div class="q-paper">
       ${v.problems.length ? `<div class="msg warn" id="q-problems"><b>Cloak could not hide ${v.problems.length === 1 ? 'this' : 'these'}. Check ${v.problems.length === 1 ? 'it' : 'them'} before you copy.</b><ul>${v.problems.map((p) => `<li>"${escL(p.value)}" <span class="muted">${esc(p.what)}</span> <button class="link" type="button" data-q-leave="${esc(p.key)}">It may stay</button></li>`).join('')}</ul></div>` : ''}
       ${v.notes.length ? `<div class="msg warn" id="q-notes">${v.notes.map((n) => `<p>${escL(n)}</p>`).join('')}</div>` : ''}
-      <div class="q-grid">
-        <div class="q-docs">${v.docs.map((d) => `<article class="q-sheet">${v.docs.length > 1 ? `<h2>${escL(d.name)}</h2>` : ''}<div class="q-text">${quickText(v, d.text)}</div></article>`).join('')}</div>
-        <aside class="q-side" aria-label="What is hidden">
-          <p class="q-count"><b id="q-hidden">${num(v.hidden)}</b> hidden</p>
-          <button class="btn" id="q-peek" type="button" aria-pressed="${peek}">${icon(peek ? 'eyeoff' : 'eye')}<span>${peek ? 'Cover the bars' : 'See under the bars'}</span></button>
-          ${v.guesses.length ? `<p class="q-key"><span class="qbar guess" aria-hidden="true">Aa</span>Cloak was not sure, so it hid these.</p>` : ''}
-          ${v.marks.length ? '<p class="q-key"><span class="noticed" aria-hidden="true">Aa</span>Looks like an ordinary word, so it is showing.</p>' : ''}
-          <label for="q-type">Hide another word or name</label>
-          <div class="q-add"><input type="text" id="q-type" spellcheck="false" autocomplete="off"><button class="btn" id="q-type-go" type="button">Hide</button></div>
-          ${v.level === 'standard' ? '<p class="small muted">Dates, amounts and places are showing.</p>' : ''}
-        </aside>
+      <div class="q-docs">${v.docs.map((d) => `<article class="q-sheet"><p class="q-file"><span>${v.docs.length > 1 || d.name !== 'Pasted text.txt' ? escL(d.name) : 'Pasted text'}</span><span>${v.level === 'standard' ? 'Dates, amounts and places showing' : 'Dates, amounts and places hidden'}</span></p><div class="q-text">${quickText(v, d.text)}</div></article>`).join('')}</div>
+      </div>
+      <div class="q-rail">
+        <h1>Read it <span class="q-block">once</span></h1>
+        <p class="leadline"><b>Click a word</b> to hide it.<br><b>Click a black bar</b> to show it.</p>
+        <p class="q-count"><b id="q-hidden">${num(v.hidden)}</b><span>hidden</span></p>
+        <button class="btn" id="q-peek" type="button" aria-pressed="${peek}">${icon(peek ? 'eyeoff' : 'eye')}<span>${peek ? 'Cover the bars' : 'See under the bars'}</span></button>
+        ${v.guesses.length || v.marks.length ? `<div class="q-keys">${v.guesses.length ? '<p class="q-key"><span class="qbar guess" aria-hidden="true">Aa</span>Not sure, so hidden</p>' : ''}${v.marks.length ? '<p class="q-key"><span class="noticed" aria-hidden="true">Aa</span>Ordinary word, so showing</p>' : ''}</div>` : ''}
+        <div class="q-type"><label for="q-type">Hide another word or name</label>
+        <div class="q-add"><input type="text" id="q-type" spellcheck="false" autocomplete="off"><button class="btn" id="q-type-go" type="button">Hide</button></div></div>
       </div></div>
       <div class="q-status" id="q-status" role="status">${said ? `<span>${esc(said)}</span>` : ''}${said && v.canUndo ? '<button class="link" id="q-undo" type="button">Undo</button>' : ''}</div>
       ${actionBar(`<b>Cloak can miss a name.</b> Read the page before you copy it.${needTest ? `<label class="q-option" id="q-test-row"><input type="checkbox" id="q-test" ${test ? 'checked' : ''}><span>This is a made-up test document <span class="muted">(this copy of Cloak has no licence yet)</span></span></label>` : ''}`,
@@ -296,6 +296,10 @@
     </div>`);
     const page = document.getElementById('quick-page');
     if (old) { page.classList.remove('enter', 'from-below'); main.scrollTop = scroll; window.scrollTo(0, docScroll); }
+    // The bars are drawn over the names: all of them, top to bottom, the first time; afterwards only what was just hidden.
+    const had = new Set(old && quickState.drawn ? quickState.drawn : []);
+    if (!v.revisit) [...page.querySelectorAll('.q-text .qbar')].filter((b) => !had.has(b.dataset.tag)).forEach((b, i) => { b.classList.add('sweep'); b.style.animationDelay = `${old ? 0 : 250 + Math.min(i * 55, 1100)}ms`; });
+    quickState.drawn = Object.keys(v.values);
     const tell = (text) => { document.getElementById('q-status').innerHTML = `<span class="bad">${esc(text)}</span>`; };
     const doIt = async (name, args) => {
       if (pending) return;
@@ -361,22 +365,24 @@
     const fails = r ? r.issues.filter((i) => i.level === 'fail') : [];
     const flagged = new Set((r?.issues || []).filter((i) => i.paragraph != null).map((i) => String(i.paragraph)));
     const none = r && !r.tagsRestored;
-    show(r ? `<div class="wide has-finish" id="quick-answer"><div class="stage-body">
-        <div class="q-head"><h1>${none ? 'Nothing to put back' : 'The names are back'}</h1><p class="leadline">${none ? (r.notInKey.length ? 'The tags in this text are not from this document. Check that you chose the right one.' : 'There are no Cloak tags in this text. Check that you pasted the AI\'s answer.') : `${plural(r.tagsRestored, 'place', 'places')} filled in, marked in green. Read it through before it goes out.`}</p></div>
+    show(r ? `<div class="wide has-finish q-screen" id="quick-answer"><div class="stage-body">
+        <div class="q-rail"><h1>${none ? 'Nothing to put <span class="q-block">back</span>' : 'The names are <span class="q-lift">back</span>'}</h1><p class="leadline">${none ? (r.notInKey.length ? 'The tags in this text are not from this document. Check that you chose the right one.' : 'There are no Cloak tags in this text. Check that you pasted the AI\'s answer.') : `${plural(r.tagsRestored, 'place', 'places')} filled in, marked in green. Read it through before it goes out.`}</p></div><div class="q-paper">
         ${r.issues.length && !none ? `<div class="msg ${fails.length ? 'bad' : 'warn'}" id="q-issues"><b>${fails.length ? 'Check this before you use it' : 'Worth a look'}</b><ul>${r.issues.slice(0, 12).map((i) => `<li>${esc(i.what)}</li>`).join('')}${r.issues.length > 12 ? `<li>and ${r.issues.length - 12} more</li>` : ''}</ul></div>` : ''}
         <article class="q-sheet docpage-body" id="q-restored">${draftPage(r.text, r.marks || [], flagged)}</article>
-      </div>${actionBar('<b>This has the real names in it.</b> Do not paste it back into an AI.', `<button class="btn" id="q-redo" type="button">Paste another answer</button><button class="btn" id="q-done" type="button">Done</button><button class="btn primary" id="q-copy-real" type="button">${icon('copy')}Copy it</button>`)}</div>`
-      : `<div class="wide has-finish" id="quick-answer"><div class="stage-body">
-        <div class="q-head">${from?.here ? `<p class="q-copied" id="q-copied" role="status">${icon('check', 'md')}Copied. Paste it into Claude or ChatGPT.</p>` : ''}<h1>Paste the answer here</h1><p class="leadline">Cloak puts the real names back in.${from?.here ? (quickState.keeps ? ' You can close Cloak and come back to this later.' : ' <b>Keep this page open:</b> this computer has no safe place to keep the key.') : ` For <b>${escL(from?.title || '')}</b>.`}</p></div>
-        ${error ? message(error) : ''}
+      </div></div>${actionBar('<b>This has the real names in it.</b> Do not paste it back into an AI.', `<button class="btn" id="q-redo" type="button">Paste another answer</button><button class="btn" id="q-done" type="button">Done</button><button class="btn primary" id="q-copy-real" type="button">${icon('copy')}Copy it</button>`)}</div>`
+      : `<div class="wide has-finish q-screen" id="quick-answer"><div class="stage-body">
+        <div class="q-rail">${from?.here ? `<p class="q-copied" id="q-copied" role="status">${icon('check', 'md')}Copied. Paste it into Claude or ChatGPT.</p>` : ''}<h1>Now paste the <span class="q-block">answer</span></h1><p class="leadline">Cloak puts the real names back in.${from?.here ? (quickState.keeps ? ' You can close Cloak and come back to this later.' : ' <b>Keep this page open:</b> this computer has no safe place to keep the key.') : ` For <b>${escL(from?.title || '')}</b>.`}</p></div>
+        <div class="q-paper">${error ? message(error) : ''}
         <label class="vh" for="q-answer">The AI's answer</label><textarea id="q-answer" class="q-paste" spellcheck="false">${esc(quickState.draft)}</textarea>
-      </div>${actionBar('', `<button class="btn" id="q-back" type="button">${from?.here ? 'Back to the page' : 'Back'}</button><button class="btn primary" id="q-restore" type="button" ${quickState.draft.trim() ? '' : 'disabled'}>Put the names back</button>`)}</div>`);
+      </div></div>${actionBar('', `<button class="btn" id="q-back" type="button">${from?.here ? 'Back to the page' : 'Back'}</button><button class="btn primary" id="q-restore" type="button" ${quickState.draft.trim() ? '' : 'disabled'}>Put the names back</button>`)}</div>`);
+    // The bars lift off the names, one after another.
+    if (r) document.querySelectorAll('#q-restored .restored').forEach((b, i) => { b.classList.add('lift'); b.style.animationDelay = `${450 + Math.min(i * 90, 1300)}ms`; });
     on('#q-answer', 'input', (e) => { quickState.draft = e.target.value; document.getElementById('q-restore').disabled = !e.target.value.trim(); });
     on('#q-restore', 'click', async () => {
       if (pending) return;
       try { quickState.answer = await call('quickRestore', { id: from.id, draft: quickState.draft }); quickAnswer(); } catch (err) { quickAnswer(err.message); }
     });
-    on('#q-back', 'click', () => (from?.here ? quickPage({ ...quickState.view, testMatter: true, said: null }) : quickStart()));
+    on('#q-back', 'click', () => (from?.here ? quickPage({ ...quickState.view, testMatter: true, said: null, revisit: true }) : quickStart()));
     on('#q-redo', 'click', () => { quickState.answer = null; quickState.draft = ''; quickAnswer(); });
     on('#q-copy-real', 'click', async (e) => {
       const btn = e.currentTarget;
