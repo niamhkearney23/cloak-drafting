@@ -22,6 +22,14 @@ saying who reviewed them and who double-checked them, and when.
 - One name map for the whole folder, so the same person or number gets the
   same tag number in every file, including other spellings and short forms.
 - Dates, amounts and legal provisions are kept unless switched on.
+- **Quick mode** ("Cloak one document" on the welcome screen): paste text, or
+  choose or drop up to ten files, and read one page. Everything Cloak finds,
+  is not sure of, or finds in the double check starts hidden; a click on a
+  black bar shows it, a click on a word hides it, and Undo takes back one
+  change at a time. "Copy for AI" puts the tagged text on the clipboard. Paste
+  the answer back to get the real names. Ordinary document words Cloak would
+  ask about in a matter ("Tenancy") are left showing, with a dotted line.
+  A person must still read the page. See `docs/quick-mode.md`.
 - **A folder or individual files.** On the welcome screen, "Or choose individual files" opens the system's file chooser (several files at once); files or a folder can also be dropped onto the window. Chosen files are read exactly like files in a folder. They are called by their file name; where two share a name, the name of the folder each sits in is put in front. After a run, "Add a document" on the review screen cloaks again with the same source plus the new files: the key, tags, file numbers and decisions stay. Cloaked copies are never written beside a chosen file.
 - Writes cloaked copies as text files to a new folder. Originals are only
   ever opened for reading.

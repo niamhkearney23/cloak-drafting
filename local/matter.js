@@ -193,11 +193,11 @@ class Session {
    * Nothing is written out: the cloaked text stays in memory until the review
    * is signed off and the copies are exported.
    */
-  async cloakFolder({ folder = null, files = null, manualSource = null, ...rest }) {
+  async cloakFolder({ folder = null, files = null, texts = null, manualSource = null, ...rest }) {
     // The documents: a folder, individual files, or a folder with files added to it.
     folder = folder ? path.resolve(folder) : null;
     files = (files || []).map((f) => path.resolve(f));
-    if (!folder && !files.length) throw new Error('Choose a folder or some files to cloak.');
+    if (!folder && !files.length && !texts?.length) throw new Error('Choose a folder or some files to cloak.');
     if (folder && inside(this.dir, folder)) throw new Error('The matter folder is inside the documents folder. Keep the matter folder (with the key) outside the documents folder: choose or create a matter folder somewhere else.');
     if (files.some((f) => inside(f, this.dir))) throw new Error('One of the chosen files is inside the matter folder. Keep the matter folder (with the key) apart from the documents: choose documents from somewhere else.');
     // Is the folder, or any chosen file, in iManage Drive, OneDrive or Google Drive? It is then a
@@ -209,8 +209,8 @@ class Session {
     const synced = [location, ...fileLocations].filter(Boolean).filter((l, i, all) => all.findIndex((x) => x.root === l.root) === i);
     const before = JSON.stringify(this.matter.state().entries);
     const known = new Set(Object.keys(this.files));
-    const source = files.length ? this.describeFileSource({ folder, files, location, synced }) : this.describeSource(location);
-    const run = await cloakFolder({ folder, files, user: this.user, matter: this.matter, session: this, write: false, source: source.cloaked, ...rest });
+    const source = texts?.length ? { cloaked: { kind: 'pasted text', read_only: true }, real: { kind: 'pasted text' } } : files.length ? this.describeFileSource({ folder, files, location, synced }) : this.describeSource(location);
+    const run = await cloakFolder({ folder, files, texts, user: this.user, matter: this.matter, session: this, write: false, source: source.cloaked, ...rest });
     run.location = location;
     run.locations = synced;
     run.sourceFolder = folder;

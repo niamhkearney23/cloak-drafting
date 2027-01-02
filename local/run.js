@@ -20,6 +20,7 @@ import { Matter } from './engine.js';
 import { VERSION } from './version.js';
 import { formatDate } from './dates.js';
 import { findStubs } from './source.js';
+import { extractBuffer } from './extract.js';
 
 const TAG = /\{\{([A-Z][A-Z0-9_]*?)_(\d+)(?:\.[A-Z0-9_]+)?(?:\|[A-Z]+)?\}\}/g;
 
@@ -123,13 +124,13 @@ const STATUS_WORDS = { cloaked: 'cloaked', manual: 'needs manual check', partial
  * @param onCloudOnly called with the list of not-yet-downloaded files; return
  *                    true to download and include them
  */
-export async function cloakFolder({ folder = null, files: chosen = null, outDir, options = {}, user = os.userInfo().username, onProgress = () => {}, onCloudOnly = async () => false, logFile, matter = new Matter({ options }), session = null, write = true, concurrency, detectStubs = null, source = null, firmWords = [] }) {
+export async function cloakFolder({ folder = null, files: chosen = null, texts = null, outDir, options = {}, user = os.userInfo().username, onProgress = () => {}, onCloudOnly = async () => false, logFile, matter = new Matter({ options }), session = null, write = true, concurrency, detectStubs = null, source = null, firmWords = [] }) {
   const started = Date.now();
   const timing = {};
   const lap = (name, t0) => { timing[name] = (Date.now() - t0) / 1000; };
   // The documents are a folder, individual files, or both (a folder with a document added to it).
   folder = folder ? path.resolve(folder) : null;
-  if (!folder && !chosen?.length) throw new Error('Choose a folder or some files to cloak.');
+  if (!folder && !chosen?.length && !texts?.length) throw new Error('Choose a folder or some files to cloak.');
   const inFolder = (full) => !!folder && !path.relative(folder, full).startsWith('..') && !path.isAbsolute(path.relative(folder, full));
   const extra = [];
   for (const f of chosen || []) {
@@ -147,7 +148,9 @@ export async function cloakFolder({ folder = null, files: chosen = null, outDir,
   }
   const listed = folder ? (await walk(folder, null)).map((full) => ({ full, rel: path.relative(folder, full).split(path.sep).join('/') })) : [];
   const named = nameChosenFiles(extra, new Set(listed.map((f) => f.rel.toLowerCase())));
-  const onDisk = [...listed, ...named].map((f, i) => ({ ...f, index: i + 1 }));
+  // Pasted text (Quick mode): read from memory, never written to disk as it is.
+  const pasted = (texts || []).map((t) => ({ full: null, rel: t.name, data: Buffer.from(String(t.text), 'utf8') }));
+  const onDisk = [...listed, ...named, ...pasted].map((f, i) => ({ ...f, index: i + 1 }));
   const total = onDisk.length;
   const tell = (f, stage, extra = {}) => onProgress({ index: f.index, total, file: f.rel, stage, ...extra });
 
@@ -168,7 +171,7 @@ export async function cloakFolder({ folder = null, files: chosen = null, outDir,
   // (a zip, an email with attachments).
   const todo = onDisk.filter((f) => !refused.has(f));
   const size = Math.max(1, Math.min(concurrency || os.availableParallelism() - 1, 6, todo.length));
-  const readers = todo.length ? pool(size) : null;
+  const readers = todo.some((f) => !f.data) ? pool(size) : null;
   const trees = new Map();
   for (const f of refused) trees.set(f, [{ status: 'unreadable', type: path.extname(f.full).slice(1), parts: [], reasons: ['Not downloaded yet (it is only a placeholder in the synced folder). Cloak did not open it. Download it, or allow Cloak to, and run again.'], notes: [], rel: f.rel, inside: null, proof: { unit: 'parts', found: 0, read: 0, characters: 0, ocr: [], unread: [] } }]);
   await Promise.all(todo.map(async (f) => {
@@ -178,12 +181,13 @@ export async function cloakFolder({ folder = null, files: chosen = null, outDir,
     let results = null;
     let ms = 0;
     if (session) {
-      f.hash = sha256(await readFile(f.full).catch(() => Buffer.alloc(0)));
+      f.hash = sha256(f.data || (await readFile(f.full).catch(() => Buffer.alloc(0))));
       results = await session.cache.get(f.hash);
       if (results) { f.fromCache = true; results.forEach((r) => { r.rel = f.rel + r.rel.slice(results[0].rel.length); }); }
     }
     if (!results) {
-      ({ results, ms } = await readers.run(f.full, f.rel));
+      if (f.data) results = [{ ...(await extractBuffer(f.rel, f.data)), rel: f.rel, inside: null }];
+      else ({ results, ms } = await readers.run(f.full, f.rel));
       if (session && f.hash) await session.cache.put(f.hash, results);
     }
     results[0].readMs = ms;

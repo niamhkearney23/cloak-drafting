@@ -160,8 +160,8 @@
       <svg class="logo-mark big reveal r1" aria-hidden="true" focusable="false"><use href="#i-logo"/></svg>
       <h1 class="reveal r1" id="h">Hi, welcome to <span class="redact">Cloak.</span></h1>
       <p class="lead reveal r2">Cloak hides the <span class="redact">names</span> and <span class="redact second">numbers</span> in your documents before you use an AI, and puts them back afterwards.</p>
-      <div class="reveal r3"><button class="btn primary big" id="go-cloak" type="button">Choose the documents to cloak${icon('arrow', 'md')}</button>
-        <p class="alt-choose"><button class="link" id="go-files" type="button">Or choose individual files</button></p>
+      <div class="reveal r3"><button class="btn primary big" id="go-quick" type="button">Cloak one document${icon('arrow', 'md')}</button>
+        <p class="alt-choose"><button class="link" id="go-cloak" type="button">Cloak a whole matter</button><span class="sep"></span><button class="link" id="go-files" type="button">Or choose individual files</button></p>
         <p class="drop-hint small muted" id="drop-hint">Drop documents here</p></div>
       <div class="reveal r4 quiet">
         <ul class="also">
@@ -173,6 +173,7 @@
         <p class="signed help-links">Signed in as <b>${esc(state.info.who)}</b><span class="sep"></span><button class="link" id="change-name" type="button">Change name</button><span class="sep"></span><button class="link" data-help="data" type="button">Your data</button><span class="sep"></span><button class="link" id="go-licence" type="button">Licence</button><span class="sep"></span><button class="link" data-help="about" type="button">About</button></p>
       </div>
     </div>`);
+    on('#go-quick', 'click', () => quickStart());
     on('#go-cloak', 'click', () => chooseDocuments().catch((err) => setup(err.message)));
     on('#go-files', 'click', () => chooseFiles().catch((err) => setup(err.message)));
     on('#go-restore', 'click', () => restoreStart());
@@ -180,6 +181,211 @@
     on('#go-licence', 'click', () => licenceScreen());
     on('#go-claude', 'click', () => connectorScreen());
     on('#go-firm', 'click', () => firmScreen());
+  }
+
+  // ------------------------------------------------------------------ Quick mode
+  //
+  // One document on one page (quick.js): paste or open it, read it once, copy it for the AI, and put the real
+  // names back in the answer. Everything unsure starts hidden. A click on a black bar shows it, a click on a word hides it.
+
+  const quickState = { view: null, draft: '', text: '', strict: true, licensed: false, keeps: true, from: null, answer: null };
+
+  async function quickStart(error) {
+    Object.assign(quickState, { view: null, from: null, answer: null, draft: '' });
+    let got = { keeps: true, documents: [], licensed: false };
+    let problem = null;
+    try { await call('quickClose'); got = await call('quickList'); } catch (err) { problem = err.message; }
+    quickState.licensed = got.licensed;
+    quickState.keeps = got.keeps;
+    const docs = got.documents;
+    show(`<div class="wide has-finish" id="quick-start"><div class="stage-body">
+      <div class="q-head"><h1>Paste it here</h1><p class="leadline">A letter, an email or a WhatsApp chat. Or <button class="link" id="q-files" type="button">choose a file</button>, or drop one on this window.</p></div>
+      ${error ? message(error) : ''}${problem ? message(problem) : ''}
+      <label class="vh" for="q-text">The text to cloak</label>
+      <textarea id="q-text" class="q-paste" spellcheck="false">${esc(quickState.text)}</textarea>
+      <label class="q-option"><input type="checkbox" id="q-strict" ${quickState.strict ? 'checked' : ''}><span>Hide dates, amounts and places too</span></label>
+      ${docs.length ? `<section class="q-earlier" aria-labelledby="q-earlier-h"><h2 id="q-earlier-h">Waiting for the AI's answer?</h2>
+        <ul id="q-docs">${docs.slice(0, 30).map((d) => `<li><span class="q-title">${escL(d.title)}</span><span class="muted small">${esc(d.whenText)}</span><button class="btn small" type="button" data-q-answer="${esc(d.id)}" data-title="${esc(d.title)}">Put the names back</button><button class="link" type="button" data-q-remove="${esc(d.id)}" data-title="${esc(d.title)}">Delete</button></li>`).join('')}</ul></section>` : ''}
+      ${whatIs(`<p>Cloak makes an encrypted key for each quick document, so it can put the real names back later. ${got.keeps ? 'The key stays on this computer, locked by the computer\'s own protected store. There is no password to remember, and no recovery code: if this computer is lost, the key is lost too. Delete a document above to delete its key.' : '<b>This computer has no protected store, so the key is not kept.</b> It is deleted when you leave the page.'}</p><p>The document itself is not kept. For a big file, or work you share with others, use "Cloak a whole matter" on the home screen.</p>`, 'What does Cloak keep?')}
+      </div>${actionBar('', `<button class="btn" id="q-home" type="button">Back</button><button class="btn primary" id="q-go" type="button" ${quickState.text.trim() ? '' : 'disabled'}>Cloak it</button>`)}</div>`);
+    const box = document.getElementById('q-text');
+    on('#q-text', 'input', () => { quickState.text = box.value; document.getElementById('q-go').disabled = !box.value.trim(); });
+    on('#q-strict', 'change', (e) => { quickState.strict = e.target.checked; });
+    on('#q-go', 'click', () => quickRead({ text: box.value }));
+    on('#q-files', 'click', async () => { try { const f = await call('pickFiles', { title: 'Choose a document' }); if (f?.length) await quickRead({ files: f }); } catch (err) { quickStart(err.message); } });
+    on('#q-home', 'click', () => { quickState.text = ''; home(); });
+    on('[data-q-answer]', 'click', (e) => { quickState.from = { id: e.currentTarget.dataset.qAnswer, title: e.currentTarget.dataset.title }; quickAnswer(); });
+    on('[data-q-remove]', 'click', async (e) => {
+      const { qRemove, title } = e.currentTarget.dataset;
+      if (!(await confirmDialog({ title: 'Delete this key?', small: true, danger: true, body: `"${esc(title)}". After this, the real names can never be put back in an answer made from it.`, yes: 'Delete the key', no: 'Keep it' }))) return;
+      try { await call('quickRemove', { id: qRemove }); quickStart(); } catch (err) { quickStart(err.message); }
+    });
+    box.focus();
+  }
+
+  async function quickRead({ text = '', files = null }) {
+    if (pending) return;
+    show('<div class="narrow"><p class="q-reading" role="status"><span class="spinner" aria-hidden="true"></span> Reading it and hiding what it finds. A scan takes longer.</p></div>');
+    try {
+      // A file dropped on the welcome screen comes straight here: learn first whether the key can be kept, and the licence.
+      const desk = await call('quickList');
+      Object.assign(quickState, { keeps: desk.keeps, licensed: desk.licensed, from: null, answer: null, draft: '' });
+      const view = await call('quickStart', { text, files, level: quickState.strict ? 'strict' : 'standard' });
+      quickState.text = '';
+      quickState.said = null;
+      quickPage(view);
+    } catch (err) { quickStart(err.message); }
+  }
+
+  // A word is what a click hides: letters and digits with what joins them (B-12-3, 012-345, a.b@c.my), without a closing 's.
+  const Q_WORD = /[\p{L}\p{N}][\p{L}\p{M}\p{N}'’./@_-]*[\p{L}\p{M}\p{N}]|[\p{L}\p{N}]/gu;
+  function quickText(v, text) {
+    const marks = new Set(v.marks.flatMap((m) => m.split(/\s+/)));
+    const shown = new Set(v.shown.flatMap((m) => m.split(/\s+/)));
+    const words = (s) => {
+      let out = '';
+      let at = 0;
+      for (const m of s.matchAll(Q_WORD)) {
+        const w = m[0].replace(/['’]s$/, '');
+        out += `${esc(s.slice(at, m.index))}<span class="w${marks.has(w) ? ' noticed' : shown.has(w) ? ' shown' : ''}">${esc(w)}</span>`;
+        at = m.index + w.length;
+      }
+      return out + esc(s.slice(at));
+    };
+    const guesses = new Set(v.guesses);
+    let html = '';
+    let at = 0;
+    for (const m of text.matchAll(/\{\{([^}]+)\}\}/g)) {
+      const real = v.values[m[1]];
+      html += words(text.slice(at, m.index));
+      html += real === undefined ? esc(m[0]) : `<button type="button" class="qbar${guesses.has(m[1]) ? ' guess' : ''}" data-tag="${esc(m[1])}" aria-label="Hidden: ${esc(real)}${guesses.has(m[1]) ? ', hidden to be safe' : ''}. Press to show it.">${escL(real)}</button>`;
+      at = m.index + m[0].length;
+    }
+    return html + words(text.slice(at));
+  }
+
+  function quickPage(view) {
+    quickState.view = view;
+    const v = view;
+    const said = v.said && ({ hidden: `"${v.said.value}" is hidden everywhere.`, shown: `"${v.said.value}" is showing again.`, left: 'Left as it is.', undone: 'Undone.' }[v.said.did]);
+    const old = document.getElementById('quick-page');
+    const scroll = main.scrollTop;
+    const docScroll = window.scrollY;
+    const peek = !!old?.classList.contains('peek');
+    const test = old ? !!document.getElementById('q-test')?.checked : v.testMatter;
+    const needTest = !quickState.licensed;
+    show(`<div class="wide has-finish${peek ? ' peek' : ''}" id="quick-page"><div class="stage-body">
+      <div class="q-head"><h1>Read it once</h1><p class="leadline"><b>Click a word</b> to hide it. <b>Click a black bar</b> to show it again.</p></div>
+      ${v.problems.length ? `<div class="msg warn" id="q-problems"><b>Cloak could not hide ${v.problems.length === 1 ? 'this' : 'these'}. Check ${v.problems.length === 1 ? 'it' : 'them'} before you copy.</b><ul>${v.problems.map((p) => `<li>"${escL(p.value)}" <span class="muted">${esc(p.what)}</span> <button class="link" type="button" data-q-leave="${esc(p.key)}">It may stay</button></li>`).join('')}</ul></div>` : ''}
+      ${v.notes.length ? `<div class="msg warn" id="q-notes">${v.notes.map((n) => `<p>${escL(n)}</p>`).join('')}</div>` : ''}
+      <div class="q-grid">
+        <div class="q-docs">${v.docs.map((d) => `<article class="q-sheet">${v.docs.length > 1 ? `<h2>${escL(d.name)}</h2>` : ''}<div class="q-text">${quickText(v, d.text)}</div></article>`).join('')}</div>
+        <aside class="q-side" aria-label="What is hidden">
+          <p class="q-count"><b id="q-hidden">${num(v.hidden)}</b> hidden</p>
+          <button class="btn" id="q-peek" type="button" aria-pressed="${peek}">${icon(peek ? 'eyeoff' : 'eye')}<span>${peek ? 'Cover the bars' : 'See under the bars'}</span></button>
+          ${v.guesses.length ? `<p class="q-key"><span class="qbar guess" aria-hidden="true">Aa</span>Cloak was not sure, so it hid these.</p>` : ''}
+          ${v.marks.length ? '<p class="q-key"><span class="noticed" aria-hidden="true">Aa</span>Looks like an ordinary word, so it is showing.</p>' : ''}
+          <label for="q-type">Hide another word or name</label>
+          <div class="q-add"><input type="text" id="q-type" spellcheck="false" autocomplete="off"><button class="btn" id="q-type-go" type="button">Hide</button></div>
+          ${v.level === 'standard' ? '<p class="small muted">Dates, amounts and places are showing.</p>' : ''}
+        </aside>
+      </div></div>
+      <div class="q-status" id="q-status" role="status">${said ? `<span>${esc(said)}</span>` : ''}${said && v.canUndo ? '<button class="link" id="q-undo" type="button">Undo</button>' : ''}</div>
+      ${actionBar(`<b>Cloak can miss a name.</b> Read the page before you copy it.${needTest ? `<label class="q-option" id="q-test-row"><input type="checkbox" id="q-test" ${test ? 'checked' : ''}><span>This is a made-up test document <span class="muted">(this copy of Cloak has no licence yet)</span></span></label>` : ''}`,
+        `<button class="btn" id="q-again" type="button">Start again</button><button class="btn" id="q-save" type="button">${icon('save')}Save as a file</button><button class="btn primary" id="q-copy" type="button">${icon('copy')}Copy for AI</button>`)}
+    </div>`);
+    const page = document.getElementById('quick-page');
+    if (old) { page.classList.remove('enter', 'from-below'); main.scrollTop = scroll; window.scrollTo(0, docScroll); }
+    const tell = (text) => { document.getElementById('q-status').innerHTML = `<span class="bad">${esc(text)}</span>`; };
+    const doIt = async (name, args) => {
+      if (pending) return;
+      try { quickPage(await call(name, args)); return true; } catch (err) { tell(err.message); return false; }
+    };
+    const picked = () => { const s = window.getSelection(); return s && !s.isCollapsed ? s.toString().trim() : ''; };
+    // Selecting several words offers to hide them together; a plain click hides one.
+    page.querySelector('.q-docs').addEventListener('mouseup', () => setTimeout(() => {
+      const text = picked();
+      if (!text || !document.getElementById('q-status') || document.getElementById('quick-page') !== page) return;
+      document.getElementById('q-status').innerHTML = `<button class="btn small" id="q-hide-sel" type="button">${icon('hide')}Hide "${esc(text.length > 50 ? `${text.slice(0, 50)}…` : text)}"</button>`;
+      on('#q-hide-sel', 'click', () => doIt('quickHide', { text }));
+    }, 0));
+    page.querySelector('.q-docs').addEventListener('click', (e) => {
+      if (picked()) return;
+      const bar = e.target.closest('.qbar');
+      if (bar) return doIt('quickShow', { tag: bar.dataset.tag });
+      const w = e.target.closest('.w');
+      if (w) doIt('quickHide', { text: w.textContent, typed: true });
+    });
+    on('#q-undo', 'click', () => doIt('quickUndo'));
+    on('[data-q-leave]', 'click', (e) => doIt('quickLeave', { key: e.currentTarget.dataset.qLeave }));
+    const type = async () => { const i = document.getElementById('q-type'); if (!i.value.trim()) return i.focus(); if (await doIt('quickHide', { text: i.value, typed: true })) document.getElementById('q-type').focus(); };
+    on('#q-type-go', 'click', type);
+    on('#q-type', 'keydown', (e) => { if (e.key === 'Enter') type(); });
+    on('#q-peek', 'click', (e) => {
+      const open = page.classList.toggle('peek');
+      e.currentTarget.setAttribute('aria-pressed', String(open));
+      e.currentTarget.innerHTML = `${icon(open ? 'eyeoff' : 'eye')}<span>${open ? 'Cover the bars' : 'See under the bars'}</span>`;
+    });
+    on('#q-again', 'click', async () => { if (await quickLeaveOk()) quickStart(); });
+    const ready = () => {
+      if (!needTest || document.getElementById('q-test').checked) return true;
+      document.getElementById('q-test-row').classList.add('needed');
+      document.getElementById('q-test').focus();
+      tell('Tick the box first. Without a licence, Cloak gives out made-up test documents only.');
+      return false;
+    };
+    on('#q-test', 'change', () => { document.getElementById('q-test-row').classList.remove('needed'); document.getElementById('q-status').innerHTML = ''; });
+    const testMatter = () => !!document.getElementById('q-test')?.checked;
+    on('#q-copy', 'click', async () => {
+      if (pending || !ready()) return;
+      try { await call('quickCopy', { testMatter: testMatter() }); } catch (err) { return tell(err.message); }
+      quickState.from = { id: v.id, title: v.title, here: true };
+      quickAnswer();
+    });
+    on('#q-save', 'click', async () => {
+      if (pending || !ready()) return;
+      try { const r = await call('quickSave', { testMatter: testMatter() }); if (r.saved) document.getElementById('q-status').innerHTML = '<span>Saved. The file holds the cloaked text only.</span>'; } catch (err) { tell(err.message); }
+    });
+  }
+
+  // Leaving the page. With nowhere safe to keep the key, leaving deletes it: say so first.
+  async function quickLeaveOk() {
+    if (!quickState.view || quickState.keeps) return true;
+    return confirmDialog({ title: 'Leave this document?', small: true, danger: true, body: 'This computer has no protected store, so Cloak cannot keep the key. Once you leave, the real names can never be put back in the AI\'s answer.', yes: 'Leave and delete the key', no: 'Stay here' });
+  }
+
+  // The last step: the AI's answer goes in, the real names come back.
+  function quickAnswer(error) {
+    const from = quickState.from;
+    const r = quickState.answer;
+    const fails = r ? r.issues.filter((i) => i.level === 'fail') : [];
+    const flagged = new Set((r?.issues || []).filter((i) => i.paragraph != null).map((i) => String(i.paragraph)));
+    const none = r && !r.tagsRestored;
+    show(r ? `<div class="wide has-finish" id="quick-answer"><div class="stage-body">
+        <div class="q-head"><h1>${none ? 'Nothing to put back' : 'The names are back'}</h1><p class="leadline">${none ? (r.notInKey.length ? 'The tags in this text are not from this document. Check that you chose the right one.' : 'There are no Cloak tags in this text. Check that you pasted the AI\'s answer.') : `${plural(r.tagsRestored, 'place', 'places')} filled in, marked in green. Read it through before it goes out.`}</p></div>
+        ${r.issues.length && !none ? `<div class="msg ${fails.length ? 'bad' : 'warn'}" id="q-issues"><b>${fails.length ? 'Check this before you use it' : 'Worth a look'}</b><ul>${r.issues.slice(0, 12).map((i) => `<li>${esc(i.what)}</li>`).join('')}${r.issues.length > 12 ? `<li>and ${r.issues.length - 12} more</li>` : ''}</ul></div>` : ''}
+        <article class="q-sheet docpage-body" id="q-restored">${draftPage(r.text, r.marks || [], flagged)}</article>
+      </div>${actionBar('<b>This has the real names in it.</b> Do not paste it back into an AI.', `<button class="btn" id="q-redo" type="button">Paste another answer</button><button class="btn" id="q-done" type="button">Done</button><button class="btn primary" id="q-copy-real" type="button">${icon('copy')}Copy it</button>`)}</div>`
+      : `<div class="wide has-finish" id="quick-answer"><div class="stage-body">
+        <div class="q-head">${from?.here ? `<p class="q-copied" id="q-copied" role="status">${icon('check', 'md')}Copied. Paste it into Claude or ChatGPT.</p>` : ''}<h1>Paste the answer here</h1><p class="leadline">Cloak puts the real names back in.${from?.here ? (quickState.keeps ? ' You can close Cloak and come back to this later.' : ' <b>Keep this page open:</b> this computer has no safe place to keep the key.') : ` For <b>${escL(from?.title || '')}</b>.`}</p></div>
+        ${error ? message(error) : ''}
+        <label class="vh" for="q-answer">The AI's answer</label><textarea id="q-answer" class="q-paste" spellcheck="false">${esc(quickState.draft)}</textarea>
+      </div>${actionBar('', `<button class="btn" id="q-back" type="button">${from?.here ? 'Back to the page' : 'Back'}</button><button class="btn primary" id="q-restore" type="button" ${quickState.draft.trim() ? '' : 'disabled'}>Put the names back</button>`)}</div>`);
+    on('#q-answer', 'input', (e) => { quickState.draft = e.target.value; document.getElementById('q-restore').disabled = !e.target.value.trim(); });
+    on('#q-restore', 'click', async () => {
+      if (pending) return;
+      try { quickState.answer = await call('quickRestore', { id: from.id, draft: quickState.draft }); quickAnswer(); } catch (err) { quickAnswer(err.message); }
+    });
+    on('#q-back', 'click', () => (from?.here ? quickPage({ ...quickState.view, testMatter: true, said: null }) : quickStart()));
+    on('#q-redo', 'click', () => { quickState.answer = null; quickState.draft = ''; quickAnswer(); });
+    on('#q-copy-real', 'click', async (e) => {
+      const btn = e.currentTarget;
+      const text = quickState.answer.text;
+      try { await navigator.clipboard.writeText(text); } catch { const ta = document.createElement('textarea'); ta.value = text; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove(); }
+      btn.innerHTML = `${icon('check')}Copied`;
+    });
+    on('#q-done', 'click', () => goHome());
+    document.getElementById('q-answer')?.focus();
   }
 
   // ---------------------------------------------------------------- setup
@@ -242,21 +448,25 @@
   // Something dropped on the window (welcome screen and "What Cloak does" only).
   async function dropped(paths, count) {
     if (pending || state.busy) return;
-    const here = document.getElementById('drop-hint') || document.getElementById('pick-folder');
+    const quickHere = !!document.getElementById('quick-start');
+    const here = quickHere || document.getElementById('drop-hint') || document.getElementById('pick-folder');
     if (!here) return;
     try {
-      if (!paths.length) throw new Error(count ? 'Cloak could not tell where the dropped items are kept on this computer. Use "Choose the documents to cloak" instead.' : 'Nothing was dropped.');
+      if (!paths.length) throw new Error(count ? 'Cloak could not tell where the dropped items are kept on this computer. Use "Cloak a whole matter" instead.' : 'Nothing was dropped.');
       const got = await call('classifyPaths', { paths });
+      if (quickHere && got.folder) throw new Error('That is a folder. Drop a file here, or use "Cloak a whole matter" on the home screen for a folder.');
+      // One or a few files dropped on the page or the welcome: the quick way. A folder is a matter.
+      if (got.files?.length && !document.getElementById('pick-folder')) return await quickRead({ files: got.files });
       if (got.folder) await takeSource({ folder: got.folder });
       else if (got.files.length) await takeSource({ files: got.files });
     } catch (err) {
-      setup(err.message);
+      if (quickHere) quickStart(err.message); else setup(err.message);
     }
   }
   window.cloak.onDrop((paths, count) => { document.body.classList.remove('dragging'); dropped(paths, count); });
   // A calm outline while something is over the window; only where dropping works.
   let dragDepth = 0;
-  const dropHere = () => !!(document.getElementById('drop-hint') || document.getElementById('pick-folder'));
+  const dropHere = () => !!(document.getElementById('quick-start') || document.getElementById('drop-hint') || document.getElementById('pick-folder'));
   window.addEventListener('dragenter', () => { dragDepth++; if (dropHere()) document.body.classList.add('dragging'); });
   window.addEventListener('dragleave', () => { dragDepth = Math.max(0, dragDepth - 1); if (!dragDepth) document.body.classList.remove('dragging'); });
   window.addEventListener('drop', () => { dragDepth = 0; document.body.classList.remove('dragging'); });
@@ -1746,6 +1956,11 @@
     if (document.getElementById('progress') || pending) return; // cloaking or a save is running: wait until it has finished
     closeHelp?.();
     if (!state.info?.fullName) return nameScreen();
+    if (quickState.view) {
+      if (!(await quickLeaveOk()) || pending) return;
+      await call('quickClose').catch(() => {});
+      Object.assign(quickState, { view: null, answer: null, draft: '', from: null });
+    }
     if (state.matter) {
       const yes = await confirmDialog({ title: 'Go to the home screen?', small: true, body: 'This closes the matter.' + (draftAtRisk() ? ` ${DRAFT_NOT_KEPT}` : ''), notes: [{ icon: 'check', html: '<b>Saved:</b> everything you decided, in the matter.' }, ...(state.review && !state.exported ? [{ icon: 'out', html: `<b>Not exported yet:</b> ${plural(state.review.files.filter((f) => f.willExport).length, 'cloaked copy', 'cloaked copies')}. They are not kept.` }] : [])], no: 'Stay in the matter', yes: 'Close the matter' });
       if (!yes) return;

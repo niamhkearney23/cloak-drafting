@@ -47,10 +47,10 @@ test('the window: choose two individual files, cloak, review, export, then add a
     await page.click('#save-name');
     await page.waitForSelector('#go-cloak');
 
-    // The welcome screen keeps the big folder button and gains the quiet link and the drop hint.
+    // The welcome screen keeps the big folder button and the quiet links and the drop hint.
     assert.match(await page.textContent('#go-files'), /Or choose individual files/);
     assert.match(await page.textContent('#drop-hint'), /Drop documents here/);
-    assert.match(await page.textContent('#go-cloak'), /Choose the documents to cloak/);
+    assert.match(await page.textContent('#go-cloak'), /Cloak a whole matter/);
     await page.click('#go-files');
     await page.waitForSelector('#folder-path');
     assert.equal(await page.textContent('#folder-path'), '2 files');
@@ -171,11 +171,20 @@ test('the window: files or a folder dropped on the welcome screen and on "What C
     // A real drop of files from disk (the browser's drag-and-drop input, with real paths).
     const cdp = await page.context().newCDPSession(page);
     const drop = async (paths) => { for (const type of ['dragEnter', 'dragOver', 'drop']) await cdp.send('Input.dispatchDragEvent', { type, x: 300, y: 300, data: { items: [], files: paths, dragOperationsMask: 1 } }); };
+    // Files dropped on the welcome open the quick page, both of them.
     await drop([a, b]);
+    await page.waitForSelector('#quick-page');
+    assert.equal(await page.locator('.q-sheet').count(), 2);
+    await page.click('#bar-home');
+    await page.click('#yes'); // no protected store on a test machine: leaving deletes the key, and says so
+    await page.waitForSelector('#drop-hint');
+    // A folder dropped is a matter. On "What Cloak does" files dropped replace it, and a folder replaces them.
+    await drop([docs]);
     await page.waitForSelector('#folder-path');
+    await drop([a, b]);
+    await page.waitForSelector('#chosen-files li');
     assert.equal(await page.textContent('#folder-path'), '2 files');
     assert.equal(await page.locator('#chosen-files li').count(), 2);
-    // On "What Cloak does" a folder dropped replaces them.
     await drop([docs]);
     await page.waitForFunction((d) => document.getElementById('folder-path')?.textContent === d, docs);
     assert.equal(await page.locator('#chosen-files').count(), 0);

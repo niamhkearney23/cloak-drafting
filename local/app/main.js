@@ -3,7 +3,7 @@
 // The window can only load its own files. Every other request is refused,
 // name lookups are switched off, and there is no auto-update.
 
-import { app, BrowserWindow, dialog, ipcMain, safeStorage, session as electronSession } from 'electron';
+import { app, BrowserWindow, clipboard, dialog, ipcMain, safeStorage, session as electronSession } from 'electron';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { readFile, writeFile, mkdir, rm, stat } from 'node:fs/promises';
@@ -18,6 +18,7 @@ import { formatDate } from '../dates.js';
 import { checkDraft } from '../draftcheck.js';
 import { extractFile } from '../extract.js';
 import { FIRM_LIST_FILE, MAX_WORDS, mergeWords, parseWords, readFirmList, writeFirmList } from '../firmlist.js';
+import { QuickDesk } from '../quick.js';
 import { firstRunApi } from './firstrun.js';
 import { checkLicence, findLicence, keyFingerprint, licenceBlock, licenceFileText, licenceView, machineLicenceFile, DEVELOPMENT_KEY_FINGERPRINT } from '../licence.js';
 import { LICENCE_PUBLIC_KEY } from '../licence-key.js';
@@ -389,6 +390,41 @@ Object.assign(api, {
   forgetExport: async ({ id }) => { await forgetExport(app.getPath('userData'), String(id || '')); return connectorView(); },
 });
 
+// ------------------------------------------------------------ Quick mode (quick.js)
+// One document on one page. Its key is kept in Cloak's data folder only where the operating system can protect it.
+let quick = null;
+const desk = () => (quick ||= new QuickDesk({ dir: path.join(app.getPath('userData'), 'quick'), crypto: canProtect() ? firmCrypto() : {} }));
+Object.assign(api, {
+  quickList: async () => ({ keeps: desk().keeps, documents: await desk().list(), licensed: (await loadLicence(), licenceInfo().licensed) }),
+  quickStart: async ({ files, text, level }) => desk().start({
+    files: Array.isArray(files) && files.length ? files : null, text: String(text ?? ''), level, user: who(), firmWords: await firmWords(),
+    onProgress: (p) => win?.webContents.send('progress', p),
+  }),
+  quickHide: async ({ text, typed }) => desk().need().hide(String(text ?? ''), { typed: !!typed }),
+  quickShow: async ({ tag }) => desk().need().show(String(tag || '')),
+  quickUndo: async () => desk().need().undo(),
+  quickLeave: async ({ key }) => desk().need().leave(String(key || '')),
+  quickCopy: async ({ testMatter }) => {
+    clipboard.writeText(await desk().need().textForAI({ licence: await loadLicence(), testMatter: !!testMatter }));
+    return {};
+  },
+  quickSave: async ({ testMatter }) => {
+    const doc = desk().need();
+    const text = await doc.textForAI({ licence: await loadLicence(), testMatter: !!testMatter, as: 'saved' });
+    // The document's own name may hold a client's name, so it is not offered.
+    const name = 'cloaked.txt';
+    let file;
+    if (testPicks) { const p = testPicks.shift(); file = p && path.join(p, name); }
+    else { const r = await dialog.showSaveDialog(win, { title: 'Save the cloaked text', defaultPath: name, filters: [{ name: 'Text', extensions: ['txt'] }] }); file = r.canceled ? null : r.filePath; }
+    if (!file) return { saved: false };
+    await writeFile(file, text, 'utf8');
+    return { saved: true };
+  },
+  quickRestore: async ({ id, draft }) => desk().restore({ id: id || null, draft: String(draft ?? '') }),
+  quickRemove: async ({ id }) => ({ documents: await desk().remove(String(id || '')) }),
+  quickClose: async () => { await quick?.close(); return {}; },
+});
+
 ipcMain.handle('cloak', async (event, name, args) => {
   // Only the app's own window may call in.
   if (event.sender !== win?.webContents || !api[name]) return { error: 'Not allowed.' };
@@ -435,10 +471,10 @@ else {
   // Closing the window closes the matter, so the next person can open it.
   let closing = false;
   app.on('before-quit', (e) => {
-    if (closing || !matter) return;
+    if (closing || !(matter || quick?.current)) return;
     e.preventDefault();
     closing = true;
-    matter.close().catch(() => {}).finally(() => { matter = null; app.quit(); });
+    Promise.allSettled([matter?.close(), quick?.close()]).finally(() => { matter = null; app.quit(); });
   });
   app.on('window-all-closed', () => app.quit());
 }
