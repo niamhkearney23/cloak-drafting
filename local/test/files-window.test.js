@@ -176,7 +176,9 @@ test('the window: files or a folder dropped on the welcome screen and on "What C
     await page.waitForSelector('#quick-page');
     assert.equal(await page.locator('.q-sheet').count(), 2);
     await page.click('#bar-home');
-    await page.click('#yes'); // no protected store on a test machine: leaving deletes the key, and says so
+    // Without a protected store (Linux here) leaving deletes the key, and asks first. With one (Mac, Windows) it is kept.
+    await page.waitForSelector('#yes, #drop-hint');
+    if (await page.locator('#yes').count()) await page.click('#yes');
     await page.waitForSelector('#drop-hint');
     // A folder dropped is a matter. On "What Cloak does" files dropped replace it, and a folder replaces them.
     await drop([docs]);

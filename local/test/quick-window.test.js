@@ -12,14 +12,15 @@ const local = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const noDisplay = process.platform === 'linux' && !process.env.DISPLAY;
 const LETTER = 'Dear Encik Ahmad Faizal bin Rosli,\n\nWe act for Puan Siti Nurhaliza binti Kamal (NRIC 850412-10-5566). You owe our client RM12,500.00 under the Tenancy Agreement. Grace told us that Wei Ling has the keys. Ask ucop to call 012-345 6789.\n\nYours faithfully,\nTan Lee & Partners\n';
 
-test('Quick mode: paste, click, copy, and the names come back', { skip: noDisplay && 'no display (run under xvfb-run)', timeout: 120000 }, async () => {
+test('Quick mode: paste, click, copy, and the names come back', { skip: noDisplay && 'no display (run under xvfb-run)', timeout: 150000 }, async () => {
   const { _electron: electron } = require('playwright-core');
   const root = await mkdtemp(path.join(os.tmpdir(), 'cloak-quick-win-'));
   const file = path.join(root, 'letter.txt');
   await writeFile(file, LETTER);
-  const app = await electron.launch({ executablePath: require('electron'), args: [local, '--no-sandbox'], env: { ...process.env, CLOAK_TEST_PICKS: JSON.stringify([root, [file]]), CLOAK_TEST_USER_DATA: path.join(root, 'userdata') } });
+  const launch = (picks = [root, [file]]) => electron.launch({ executablePath: require('electron'), args: [local, '--no-sandbox'], env: { ...process.env, CLOAK_TEST_PICKS: JSON.stringify(picks), CLOAK_TEST_USER_DATA: path.join(root, 'userdata') } });
+  let app = await launch();
   try {
-    const page = await app.firstWindow();
+    let page = await app.firstWindow();
     page.setDefaultTimeout(15000);
     const errors = [];
     page.on('pageerror', (e) => errors.push(e.message));
@@ -78,8 +79,32 @@ test('Quick mode: paste, click, copy, and the names come back', { skip: noDispla
 
     // Back Home, then a file instead of pasting.
     await page.click('#q-done');
-    await page.click('#yes');
-    await page.click('#go-quick');
+    await page.waitForSelector('#yes, #go-quick');
+    if (await page.locator('#yes').count()) {
+      // No protected store on this computer: leaving deletes the key, and nothing is listed afterwards.
+      await page.click('#yes');
+      await page.click('#go-quick');
+      await page.waitForSelector('#q-text');
+      assert.equal(await page.locator('#q-docs').count(), 0);
+    } else {
+      // The key is kept by the system's store: close Cloak, open it again, and the names still come back.
+      await app.close();
+      app = await launch([[file]]);
+      page = await app.firstWindow();
+      page.setDefaultTimeout(15000);
+      page.on('pageerror', (e) => errors.push(e.message));
+      await page.click('#go-quick');
+      await page.click('[data-q-answer]');
+      await page.fill('#q-answer', copied);
+      await page.click('#q-restore');
+      await page.waitForSelector('#q-restored');
+      assert.match(await page.textContent('#q-restored'), /Ahmad Faizal bin Rosli[^]*Siti Nurhaliza binti Kamal/);
+      await page.click('#q-done');
+      await page.click('#go-quick');
+      await page.click('[data-q-remove]');
+      await page.click('#yes');
+      await page.waitForFunction(() => document.getElementById('quick-start') && !document.getElementById('q-docs'));
+    }
     await page.click('#q-files');
     await page.waitForSelector('#quick-page');
     assert.equal(await readFile(file, 'utf8'), LETTER);
